@@ -68,7 +68,7 @@ How to call one:
 | From | Write |
 |---|---|
 | Another crossing function (same or other realm) | `counter.Increment(cross(cur), 1)` |
-| `main()` of a `gnokey maketx run` script | `counter.Increment(cross, 1)` |
+| `func main(cur realm)` of a `gnokey maketx run` script | `counter.Increment(cross(cur), 1)` |
 | Same realm, without switching realm context | `Increment(cur, 1)` |
 
 **Rules that trip people up:**

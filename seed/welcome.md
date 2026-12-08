@@ -4,10 +4,23 @@ A community wiki for Gno builders, stored in a realm. Anyone can edit any page f
 
 ## Start here
 
-- [[interrealm-cheat-sheet|Interrealm v2 cheat sheet]]: old `std.` code → current Gno, for you and your AI.
-- [[common-errors|Common errors and fixes]]: search for your error message.
-- [[onyx-onboarding|Onyx testnet onboarding]]: key, faucet, username, deploy.
-- [[gnoweb-tags|gnoweb Markdown guide]]: alerts, columns, forms, buttons, math.
+Pick the line that sounds like you:
+
+- **I have a hackathon and 10 minutes.** [[quick-start|Quick start]], then [[onyx-onboarding|Onyx onboarding]].
+- **I know Go.** [[go-gotchas|What is different in Gno]].
+- **I know Solidity.** [[solidity-to-gno|From Solidity to Gno]].
+- **I found a tutorial or my AI wrote some Gno.** [[outdated-tutorials|Is it outdated?]] and the [[interrealm-cheat-sheet|interrealm v2 cheat sheet]].
+- **Something fails.** [[common-errors|Common errors and fixes]]: search for your error message.
+
+## Building a realm
+
+- [[storing-data|Storing data]] · [[render-patterns|Render patterns]] · [[gnoweb-tags|gnoweb Markdown guide]]
+- [[coins-and-banker|Receiving and sending GNOT]] · [[testing-realms|Testing realms]] · [[realm-security|Security checklist]]
+- [[after-deploy|Deployed. Now what?]] · [[testnet-to-mainnet|Moving to mainnet]]
+
+## Reference
+
+[[gnokey-commands|gnokey quick reference]] · [[useful-packages|Useful packages]] · [[glossary|Glossary]]
 
 ## How to edit
 

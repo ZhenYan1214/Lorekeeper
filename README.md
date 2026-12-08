@@ -13,14 +13,22 @@
 
 Gno's API changed with interrealm v2: the `std` package is gone and realm functions take `cur realm`. Older tutorials, and AI assistants that learned from them, still write the old style, which no longer compiles. The core team's own docs audit ([gnolang/gno#5462](https://github.com/gnolang/gno/issues/5462)) lists the same gaps: no quick-reference pages, outdated tutorials, Go/Gno differences learned "through cryptic errors". The official docs change only through pull requests to the Gno repo, and `docs.gno.land/llms.txt` does not exist (checked 2026-12-07). There is no place where builders fix this knowledge for each other, in a form their AI tools can read.
 
-Commonplace is that place, and it starts with pages that answer those questions, every fact checked against gno v1.8.1:
+Commonplace is that place. It starts with 19 pages written against those gaps. Every code sample on them was compiled and tested with gno v1.8, and every network fact was read from Onyx or mainnet:
 
-| Page | What it answers |
+| Gap in #5462 | Pages |
 |---|---|
-| [Interrealm v2 cheat sheet](https://onyx.testnets.gno.land/r/nym-zhenyan030/wiki/v2:interrealm-cheat-sheet) | Old `std.` call → current API, crossing functions, who called me, moved package paths, tests |
-| [Common errors](https://onyx.testnets.gno.land/r/nym-zhenyan030/wiki/v2:common-errors) | 16 real error messages, produced on purpose and copied verbatim, with fixes |
-| [Onyx onboarding](https://onyx.testnets.gno.land/r/nym-zhenyan030/wiki/v2:onyx-onboarding) | Key, faucet, username, deploying under the `inert` approval policy, costs |
-| [gnoweb Markdown guide](https://onyx.testnets.gno.land/r/nym-zhenyan030/wiki/v2:gnoweb-tags) | Every gnoweb extension with live examples, traced to the gnoweb source |
+| No branching by developer background | [Welcome](https://onyx.testnets.gno.land/r/nym-zhenyan030/wiki/v2:welcome) sends Go devs, Solidity devs and hackathon builders to different first pages |
+| Go/Gno differences found "through cryptic errors" | [Go gotchas](https://onyx.testnets.gno.land/r/nym-zhenyan030/wiki/v2:go-gotchas) (every failure verified to print the quoted error), [Common errors](https://onyx.testnets.gno.land/r/nym-zhenyan030/wiki/v2:common-errors) (16 real messages) |
+| No Solidity migration guide | [From Solidity to Gno](https://onyx.testnets.gno.land/r/nym-zhenyan030/wiki/v2:solidity-to-gno) |
+| "Hello realm" first win | [Quick start](https://onyx.testnets.gno.land/r/nym-zhenyan030/wiki/v2:quick-start), [Onyx onboarding](https://onyx.testnets.gno.land/r/nym-zhenyan030/wiki/v2:onyx-onboarding) |
+| No TL;DR / quick-reference cards | [Interrealm v2 cheat sheet](https://onyx.testnets.gno.land/r/nym-zhenyan030/wiki/v2:interrealm-cheat-sheet), [gnokey quick reference](https://onyx.testnets.gno.land/r/nym-zhenyan030/wiki/v2:gnokey-commands), [Useful packages](https://onyx.testnets.gno.land/r/nym-zhenyan030/wiki/v2:useful-packages) (checked live on Onyx), [Glossary](https://onyx.testnets.gno.land/r/nym-zhenyan030/wiki/v2:glossary) |
+| Outdated external tutorials not flagged | [Is this tutorial outdated?](https://onyx.testnets.gno.land/r/nym-zhenyan030/wiki/v2:outdated-tutorials) |
+| Testnet → mainnet switching not written | [Moving to mainnet](https://onyx.testnets.gno.land/r/nym-zhenyan030/wiki/v2:testnet-to-mainnet) (parameters read from both chains) |
+| No post-deploy "what now?" page | [Deployed. Now what?](https://onyx.testnets.gno.land/r/nym-zhenyan030/wiki/v2:after-deploy) |
+| Security docs unreachable from the sidebar | [Realm security checklist](https://onyx.testnets.gno.land/r/nym-zhenyan030/wiki/v2:realm-security), including the form-injection bug found in this project |
+| Building blocks | [Storing data](https://onyx.testnets.gno.land/r/nym-zhenyan030/wiki/v2:storing-data), [Render patterns](https://onyx.testnets.gno.land/r/nym-zhenyan030/wiki/v2:render-patterns), [gnoweb Markdown guide](https://onyx.testnets.gno.land/r/nym-zhenyan030/wiki/v2:gnoweb-tags), [GNOT and the banker](https://onyx.testnets.gno.land/r/nym-zhenyan030/wiki/v2:coins-and-banker), [Testing realms](https://onyx.testnets.gno.land/r/nym-zhenyan030/wiki/v2:testing-realms) |
+
+Writing them turned up problems in the official docs too: the filetest example in `gno-testing.md` (`counter.Increment(cross)` in `main()`) does not compile, and `gno-security-guide.md` checks `!cur.IsCurrent()`, which `gno-interrealm-v2.md` says is always true. The pages show the forms that work.
 
 Every page is also plain Markdown at `<page>/raw`, and [`_llms`](https://onyx.testnets.gno.land/r/nym-zhenyan030/wiki/v2:_llms) indexes them all, so you can hand the wiki to your AI assistant before it writes Gno.
 
@@ -180,8 +188,8 @@ r/wiki/
   markdown.gno     sanitizer, sections, titles, form escaping
   render.gno       every gnoweb view
   *_test.gno       tests
-seed/              the seed pages, as Markdown
-scripts/           deploy-onyx.sh, seed.sh
+seed/              the 19 seed pages, as Markdown
+scripts/           deploy-onyx.sh, seed.sh, check-seed.py (page rules), v1-moved.sh
 ```
 
 ## Known limitations

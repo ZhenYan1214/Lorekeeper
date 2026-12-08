@@ -31,7 +31,7 @@ Interrealm v1 syntax. Remove the `crossing()` statement and add `cur realm` as t
 
 ### `not enough arguments in call to alpha.Inc` … `want (alpha.realm)`
 
-`Inc` is a crossing function and you called it without the realm argument. From inside a crossing function write `alpha.Inc(cross(cur))`; from a `run` script's `main()` write `alpha.Inc(cross)`.
+`Inc` is a crossing function and you called it without the realm argument. From inside a crossing function write `alpha.Inc(cross(cur))`; in a `gnokey maketx run` script, declare `func main(cur realm)` and write the same.
 
 ### `cannot cur-call to external realm function`
 
@@ -43,7 +43,7 @@ You wrote `otherrealm.F(cur)`. Passing `cur` without `cross(...)` only works for
 
 ### `cannot use cross (value of type func(rlm realm) realm) as realm value`
 
-Bare `cross` works only in a `run` script's `main()`. Inside a function that has `cur realm`, including a test declared as `func TestX(cur realm, t *testing.T)`, write `cross(cur)`.
+You passed `cross` itself instead of calling it. Declare the caller with a `cur realm` parameter and write `cross(cur)`. That includes a test (`func TestX(cur realm, t *testing.T)`) and a `gnokey maketx run` script (`func main(cur realm)`).
 
 ### `invalid package name`
 

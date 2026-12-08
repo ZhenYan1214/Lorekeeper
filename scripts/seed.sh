@@ -1,7 +1,7 @@
 #!/bin/bash
 # Writes the pages in seed/ to the wiki, one Edit transaction per page.
 # Usage:
-#   bash scripts/seed.sh onyx [gnokey-key-name]   # asks for your password per page
+#   bash scripts/seed.sh onyx [gnokey-key-name]   # every page in seed/; asks for your password per page
 #   bash scripts/seed.sh local                    # gnodev's dev account, no password
 #   bash scripts/seed.sh onyx commonplace welcome # only the pages named
 # Safe to re-run: unchanged pages fail in simulation with "no changes" and cost nothing.
@@ -12,12 +12,17 @@ TARGET=${1:-local}
 KEY=${2:-commonplace}
 shift $(($# < 2 ? $# : 2))
 PAGES=("$@")
-if [ ${#PAGES[@]} -eq 0 ]; then
-  PAGES=(welcome interrealm-cheat-sheet common-errors onyx-onboarding gnoweb-tags)
-fi
 NS=nym-zhenyan030
 PKG=gno.land/r/$NS/wiki/v2
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
+if [ ${#PAGES[@]} -eq 0 ]; then
+  # Every page in seed/, welcome first.
+  PAGES=(welcome)
+  for f in "$ROOT"/seed/*.md; do
+    s=$(basename "$f" .md)
+    [ "$s" = welcome ] || PAGES+=("$s")
+  done
+fi
 
 case "$TARGET" in
 onyx)
@@ -53,7 +58,7 @@ for f in "${PAGES[@]}"; do
   echo "=== $f"
   run=(gnokey maketx call -pkgpath "$PKG" -func Edit
     -args "$f" -args "$body" -args "seed: $f"
-    -gas-fee 1000000ugnot -gas-wanted 300000000
+    -gas-fee 1000000ugnot -gas-wanted 500000000
     -broadcast -chainid "$CHAIN" -remote "$REMOTE" "${SIGN[@]}")
   if [ "$TARGET" = local ]; then
     printf '\n' | "${run[@]}" 2>&1 | grep -E "OK!|GAS USED|no changes|Data:" | head -3 || true

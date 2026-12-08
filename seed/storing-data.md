@@ -1,0 +1,146 @@
+# Storing data in a realm
+
+How a realm keeps data between transactions, which structure to use, and what the bytes cost. Checked against gno v1.8.1.
+
+## TL;DR
+
+- Package-level variables of a realm are saved automatically at the end of every transaction that changes them. No database, no `save()` call.
+- Use `avl.Tree` (`gno.land/p/nt/avl/v0`) for anything that grows. Use a `map` or slice only for small, bounded data.
+- Every byte you add locks a **storage deposit**: 100 ugnot per byte on Onyx (1 GNOT per 10 KB). Freeing bytes refunds it.
+
+## Example: posts by id, with pages
+
+```go
+package posts
+
+import (
+	"gno.land/p/nt/avl/v0"
+	"gno.land/p/nt/seqid/v0"
+)
+
+type Post struct {
+	ID     seqid.ID
+	Author address
+	Body   string
+}
+
+const (
+	maxBody  = 280 // cap what one call can store
+	pageSize = 10
+)
+
+var (
+	lastID   seqid.ID
+	posts    avl.Tree // id.String() -> *Post (the record, stored once)
+	byAuthor avl.Tree // author + "/" + id.String() -> id.String() (key only)
+)
+
+func Add(cur realm, body string) string {
+	if body == "" || len(body) > maxBody {
+		panic("body must be 1 to 280 bytes")
+	}
+	p := &Post{ID: lastID.Next(), Author: cur.Previous().Address(), Body: body}
+	id := p.ID.String() // 7 chars, sorts in numeric order
+	posts.Set(id, p)
+	byAuthor.Set(p.Author.String()+"/"+id, id)
+	return id
+}
+
+func Edit(cur realm, id, body string) {
+	p, ok := posts.Get(id).(*Post)
+	if !ok {
+		panic("no such post")
+	}
+	if p.Author != cur.Previous().Address() {
+		panic("not your post")
+	}
+	p.Body = body // a pointer: no need to Set it again
+}
+
+// Page returns page n (from 1) of posts, newest first.
+func Page(n int) []*Post {
+	var out []*Post
+	posts.ReverseIterateByOffset((n-1)*pageSize, pageSize, func(_ string, v any) bool {
+		out = append(out, v.(*Post))
+		return false // false = keep going
+	})
+	return out
+}
+
+// ByAuthor scans the keys "author/..." only.
+func ByAuthor(author address) []string {
+	start := author.String() + "/"
+	end := author.String() + "0" // '0' is the byte after '/'
+	var ids []string
+	byAuthor.Iterate(start, end, func(_ string, v any) bool {
+		ids = append(ids, v.(string))
+		return len(ids) >= 50 // true = stop
+	})
+	return ids
+}
+```
+
+Tested with `gno test` (12 posts by one user, 1 by another, pages of 10 and 3, an edit) and `gno lint`.
+
+## What gets saved
+
+At the end of a transaction the VM saves every value reachable from a package-level variable that the transaction created or changed. Values nothing points to any more are deleted, and their bytes count as freed. Local variables are never saved.
+
+**Pointers vs values.** `avl.Tree` values are `any`. Store a `*Post` and `Get` gives you the stored object: change a field and it is saved. Store a `Post` and `Get` gives you a copy: you must `Set` it again after changing it.
+
+**Store once.** Keep the record in one tree and let other indexes hold only its key, as `byAuthor` does above. A second full copy costs a second deposit.
+
+## Which structure
+
+| Structure | Good for | Watch out |
+|---|---|---|
+| `avl.Tree` | anything that grows; sorted keys, range scans, pages | about 2 KB per entry; values need a type assertion |
+| `map` | small, bounded sets (under about 250 entries) | one object: changing one entry re-saves all of it |
+| slice | short lists | its elements live in one array object, so it is loaded whole |
+| `bptree.BPTree` (`gno.land/p/nt/bptree/v0`) | large sorted indexes | same methods as `avl.Tree`, many entries per stored node |
+| `addrset.Set` (`gno.land/p/nt/addrset/v0`) | a set of addresses (members, allowlist) | do not change it inside its own iteration |
+| `seqid.ID` (`gno.land/p/nt/seqid/v0`) | increasing ids that sort correctly as tree keys | use `.String()` (7 chars) or `.Binary()` (8 bytes) as the key |
+
+The map and `avl.Tree` figures come from [Effective Gno](https://github.com/gnolang/gno/blob/master/docs/resources/effective-gno.md#prefer-avltree-over-map-for-scalable-storage): a map is cheaper in bytes (153 vs 2,029 per entry) but its updates cost O(n), and it loses to the tree past roughly 250 entries. The `addrset` doc says it stores about 0.9 KB per address, against about 2 KB with an AVL backing.
+
+## avl.Tree in one table
+
+| Method | Returns |
+|---|---|
+| `Set(key, value)` | `updated bool` (true if the key already existed) |
+| `Get(key)` | one value, `nil` if absent |
+| `Has(key)` | `bool` |
+| `Remove(key)` | `value, removed bool` |
+| `Size()` | `int` |
+| `Iterate(start, end, cb)` | keys in `[start, end)`, ascending; `""` means no bound |
+| `ReverseIterate(start, end, cb)` | descending; here both bounds are inclusive |
+| `IterateByOffset(offset, count, cb)` | `count` entries after skipping `offset` |
+| `ReverseIterateByOffset(offset, count, cb)` | the same from the end: newest first with seqid keys |
+
+The callback is `func(key string, value any) bool`; return `true` to stop. Because `Get` returns one value, write `p, ok := tree.Get(k).(*Post)` to test and convert at once. The zero `avl.Tree` is ready to use.
+
+**Composite keys** such as `owner + "/" + id` keep one owner's entries next to each other, so a range scan from `owner/` to `owner0` reads only them. Use fixed-width or seqid parts so they sort in the order you want.
+
+## What it costs
+
+- Each message that adds bytes locks `bytes × 100 ugnot` from the signer; `gnokey` prints it as `STORAGE DELTA` and `STORAGE FEE`.
+- A message that frees bytes refunds deposit to **its signer**, whoever paid it originally, on Onyx and mainnet ([storage-deposit.md](https://github.com/gnolang/gno/blob/master/docs/resources/storage-deposit.md)). Package source can never be freed.
+- Without `-max-deposit`, one message may lock at most the chain's `default_deposit`: 100000000ugnot (1 MB) on Onyx.
+- Read the price and a realm's totals:
+
+```bash
+gnokey query params/vm:p:storage_price -remote https://rpc.onyx.testnets.gno.land:443
+gnokey query vm/qstorage -data gno.land/r/nym-zhenyan030/wiki/v2 -remote https://rpc.onyx.testnets.gno.land:443
+```
+
+The second prints `storage: <bytes>, deposit: <ugnot>`.
+
+## Keep state small
+
+- Cap every input (`maxBody` above) and every list a user can grow.
+- Compute at write time what you would otherwise recompute on every read (a count, a total), and store only that result.
+- Store ids, not copies. Do not store what you can derive.
+- Paginate reads: never iterate a whole tree in `Render`.
+- Give users a way to delete their data; it returns the deposit.
+
+See also: [[render-patterns]] · [[realm-security]] · [[useful-packages]] · [[onyx-onboarding]]
