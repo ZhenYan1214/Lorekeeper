@@ -41,7 +41,7 @@ You wrote `otherrealm.F(cur)`. Passing `cur` without `cross(...)` only works for
 
 `cur realm` is only allowed in realms (`gno.land/r/...`). Pure packages (`gno.land/p/...`) cannot have crossing functions. Move the function to a realm, or drop the parameter.
 
-### `cannot use cross (value of type func(rlm realm) realm) as realm value`
+### `cannot use cross (value of type func(rlm realm) realm) as <pkg>.realm value`
 
 You passed `cross` itself instead of calling it. Declare the caller with a `cur realm` parameter and write `cross(cur)`. That includes a test (`func TestX(cur realm, t *testing.T)`) and a `gnokey maketx run` script (`func main(cur realm)`).
 
@@ -83,6 +83,10 @@ The count includes the hidden `cur realm` parameter, so `want 4` means three `-a
 
 An `-args` value could not be converted to the parameter's type. Numbers must be plain digits, booleans `true` or `false`.
 
+### `use NewReadonlyBanker for BankerTypeReadonly`
+
+`banker.NewBanker` only makes bankers that can send. To read a balance, use `banker.NewReadonlyBanker().GetCoins(addr)`. This compiles and only fails when the code runs, so a realm without tests ships it.
+
 ### A test sees the wrong caller
 
 There is no error message, but `cur.Previous().Address()` is not the address you set. `testing.SetRealm(...)` only affects the function that calls it. Call it directly in the test function, not in a helper:
@@ -111,5 +115,9 @@ On Onyx a new package stays **inert** until the approver bot enables it, usually
 ### It worked on gnodev but fails on Onyx
 
 `gnodev` does not check namespaces, so it accepts any path. On Onyx you can only deploy under your own `g1...` address or a username you registered.
+
+### A transaction failed and the message makes no sense
+
+Search this page for the message first. For gas, fee and signing failures, [Hangover](https://github.com/ahmardchain/Hangover-Dev-Kit) (another Gno Tavern build) explains failed Gno transactions and keeps a [casebook of real Onyx failures](https://onyx.testnets.gno.land/r/g1ktg9s3a0ervy5aza672w6xxksscpp39mdxzgzr/casebook). If it finds a message that is not here, add it to this page.
 
 See also: [[interrealm-cheat-sheet]] · [[onyx-onboarding]] · [[gnoweb-tags]]

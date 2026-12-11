@@ -135,6 +135,6 @@ func TestIncrement(cur realm, t *testing.T) {
 
 ## Ask your AI to read this
 
-This page is plain Markdown at [interrealm-cheat-sheet/raw](/r/nym-zhenyan030/wiki/v2:interrealm-cheat-sheet/raw). Every page of this wiki is listed for AI agents at [_llms](/r/nym-zhenyan030/wiki/v2:_llms). Paste either link into your assistant before it writes Gno.
+This page is plain Markdown at [interrealm-cheat-sheet/raw](/r/nym-zhenyan030/lorekeeper:interrealm-cheat-sheet/raw). Every page of this wiki is listed for AI agents at [_llms](/r/nym-zhenyan030/lorekeeper:_llms). Paste either link into your assistant before it writes Gno.
 
 See also: [[common-errors]] · [[onyx-onboarding]] · [[gnoweb-tags]]

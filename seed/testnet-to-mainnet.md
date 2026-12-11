@@ -42,7 +42,7 @@ The gas price moves with demand, so query it again before a big deploy. Package 
 
 **Real money.** Mainnet GNOT has value and there is no faucet. You need GNOT from the genesis allocation or a transfer. Every deploy locks a storage deposit: 100 ugnot per byte, so a 60 KB realm locks about 6 GNOT, plus gas.
 
-**Nothing carries over.** Mainnet and Onyx are separate chains with separate state. Your Onyx username, packages, realm data and balances do not exist on mainnet. For example, `gno.land/r/nym-zhenyan030/wiki/v2` is `live` on Onyx and `absent` on mainnet. You must register your name again, deploy every package again, and re-create any data your realm needs (seed it through your realm's functions or an `init()`).
+**Nothing carries over.** Mainnet and Onyx are separate chains with separate state. Your Onyx username, packages, realm data and balances do not exist on mainnet. For example, `gno.land/r/nym-zhenyan030/lorekeeper` is `live` on Onyx and `absent` on mainnet. You must register your name again, deploy every package again, and re-create any data your realm needs (seed it through your realm's functions or an `init()`).
 
 **Approvers.** Both chains store new packages as **inert** and enable them only after an approver sends `MsgEnablePackage`. The approver lists differ: `params/vm:p:pkg_approvers` returns 4 addresses on mainnet and 7 on Onyx. Onyx has an approver bot that usually enables a package within a minute. How fast mainnet approves, and what it checks, is not documented that we could find. Deploy, then watch `vm/qpkgmeta_json` until it says `live`.
 

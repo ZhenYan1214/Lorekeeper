@@ -30,7 +30,7 @@ Split off the query with `strings.Cut(path, "?")` and decode it with `url.ParseQ
 | `txlink.Call("Add", "text", "hello world")` | `/r/you123/notes$help&func=Add&text=hello+world` |
 | `txlink.NewLink("Tip").SetSend("1000ugnot").URL()` | `/r/you123/notes$help&func=Tip&.send=1000ugnot` |
 
-`txlink.Call` takes the path from the current realm. Called from an external test, that is the test user, and the link comes out as `$help&func=Add` with no path. `txlink.Realm("gno.land/r/you123/notes").Call(...)` names the realm and gives the same link everywhere.
+`txlink.Call` takes the path from the current realm. Called from an external test (package `notes_test`), that is the test package, and the link comes out as `/r/you123/notes_test$help&func=Add`. `txlink.Realm("gno.land/r/you123/notes").Call(...)` names the realm and gives the same link everywhere.
 
 ## Example: two routes and pagination
 

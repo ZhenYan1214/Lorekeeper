@@ -25,7 +25,10 @@ LINK = re.compile(r"\[\[([^\]|]+)(?:\|[^\]]*)?\]\]")
 
 
 def slug(text):
-    s = re.sub(r"[ _]+", "-", text.strip().lower())
+    text = text.strip().lower()
+    if "/" in text:  # a package path links to its docs page
+        return text.removeprefix("gno.land/").replace("/", ".")
+    s = re.sub(r"[ _]+", "-", text)
     return re.sub(r"-+", "-", s).strip("-")
 
 

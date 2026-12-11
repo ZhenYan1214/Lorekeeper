@@ -13,7 +13,7 @@ KEY=${2:-commonplace}
 shift $(($# < 2 ? $# : 2))
 PAGES=("$@")
 NS=nym-zhenyan030
-PKG=gno.land/r/$NS/wiki/v2
+PKG=gno.land/r/$NS/lorekeeper
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 if [ ${#PAGES[@]} -eq 0 ]; then
   # Every page in seed/, welcome first.
@@ -47,6 +47,18 @@ local)
   ;;
 esac
 
+# tm2 charges the whole fee, used or not, so the gas wanted is sized to the
+# largest seed page (about 220M gas on gnodev) with a margin, and the fee to
+# Onyx's minimum price of 1ugnot per 1000 gas. Each page also locks a storage
+# deposit of about 2-3 GNOT (100ugnot per byte), refunded if the bytes are
+# ever freed; -max-deposit stops a page that would lock more than 10 GNOT (the first page
+# also creates the indexes: about 5.6 GNOT).
+EDIT_GAS=${EDIT_GAS:-400000000}
+EDIT_FEE=${EDIT_FEE:-400000ugnot}
+CLAIM_GAS=${CLAIM_GAS:-100000000}
+CLAIM_FEE=${CLAIM_FEE:-100000ugnot}
+MAX_DEPOSIT=${MAX_DEPOSIT:-10000000ugnot}
+
 # A page whose text is already current fails with "no changes" during
 # simulation, before anything is broadcast, so re-running costs nothing.
 for f in "${PAGES[@]}"; do
@@ -54,11 +66,11 @@ for f in "${PAGES[@]}"; do
     echo "no such page: seed/$f.md" >&2
     exit 2
   fi
-  body=$(cat "$ROOT/seed/$f.md")
+  body=$(tr -d '\r' <"$ROOT/seed/$f.md") # CRLF from Windows editors must not reach the chain
   echo "=== $f"
   run=(gnokey maketx call -pkgpath "$PKG" -func Edit
     -args "$f" -args "$body" -args "seed: $f"
-    -gas-fee 1000000ugnot -gas-wanted 500000000
+    -gas-fee "$EDIT_FEE" -gas-wanted "$EDIT_GAS" -max-deposit "$MAX_DEPOSIT"
     -broadcast -chainid "$CHAIN" -remote "$REMOTE" "${SIGN[@]}")
   if [ "$TARGET" = local ]; then
     printf '\n' | "${run[@]}" 2>&1 | grep -E "OK!|GAS USED|no changes|Data:" | head -3 || true
@@ -68,8 +80,21 @@ for f in "${PAGES[@]}"; do
   sleep 3
 done
 
+# On Onyx, claim the docs pages of this project's own realms: the key owns
+# the namespace, so the pages show "Maintained by" instead of "Not claimed".
+# Claiming twice fails in simulation and costs nothing.
+if [ "$TARGET" = onyx ] && [ -z "${NOCLAIM:-}" ]; then
+  for path in "gno.land/r/$NS/lorekeeper" "gno.land/r/$NS/tips" "gno.land/p/$NS/linediff"; do
+    echo "=== Claim $path"
+    gnokey maketx call -pkgpath "$PKG" -func Claim -args "$path" \
+      -gas-fee "$CLAIM_FEE" -gas-wanted "$CLAIM_GAS" \
+      -broadcast -chainid "$CHAIN" -remote "$REMOTE" "${SIGN[@]}" || true
+    sleep 3
+  done
+fi
+
 echo
 case "$TARGET" in
-onyx) echo "Done: https://onyx.testnets.gno.land/r/$NS/wiki/v2" ;;
-local) echo "Done: http://127.0.0.1:8888/r/$NS/wiki/v2" ;;
+onyx) echo "Done: https://onyx.testnets.gno.land/r/$NS/lorekeeper" ;;
+local) echo "Done: http://127.0.0.1:8888/r/$NS/lorekeeper" ;;
 esac

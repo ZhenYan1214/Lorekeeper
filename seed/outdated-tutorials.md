@@ -49,7 +49,7 @@ The list of live networks is in [gnoland-networks.md](https://github.com/gnolang
 
 3. **Read the source, not the blog.** The examples in [gnolang/gno/examples](https://github.com/gnolang/gno/tree/master/examples/gno.land) are tested on every change. `gnokey query vm/qfile -data gno.land/p/nt/avl/v0/tree.gno -remote ...` prints one file as deployed.
 
-4. **Give your AI the current API.** Paste [interrealm-cheat-sheet/raw](/r/nym-zhenyan030/wiki/v2:interrealm-cheat-sheet/raw) into the chat before it writes Gno.
+4. **Give your AI the current API.** Paste [interrealm-cheat-sheet/raw](/r/nym-zhenyan030/lorekeeper:interrealm-cheat-sheet/raw) into the chat before it writes Gno.
 
 Found another sign? **Edit** this page and add a row.
 

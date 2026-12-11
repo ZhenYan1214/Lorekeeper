@@ -1,11 +1,11 @@
 #!/bin/bash
-# Deploys Commonplace to the Onyx testnet (onyx-1).
+# Deploys Lorekeeper to the Onyx testnet (onyx-1).
 # Usage: bash scripts/deploy-onyx.sh [gnokey-key-name]
 # You will be asked for your key's password once per package.
 #
 # Onyx runs the "inert" code-submission policy: a new package is stored but not
 # active until the chain's package approver enables it, usually within a
-# minute. The wiki imports linediff and gnotips imports the wiki, so each is
+# minute. The wiki imports linediff and tips imports the wiki, so each is
 # submitted only once the one it imports is live. Safe to re-run: packages
 # already on chain are skipped.
 set -euo pipefail
@@ -43,11 +43,11 @@ deploy() { # pkgpath dir
     echo "=== $1 already submitted ($s), skipping"
   else
     echo "=== Deploying $1"
-    # Onyx's minimum gas price is 1ugnot per 1000 gas; 1 GNOT covers 150M gas
+    # Onyx's minimum gas price is 1ugnot per 1000 gas; 1 GNOT covers 1B gas
     # with room to spare. The storage deposit is charged on top.
     gnokey maketx addpkg \
       -pkgpath "$1" -pkgdir "$2" \
-      -gas-fee 1000000ugnot -gas-wanted 150000000 \
+      -gas-fee 1000000ugnot -gas-wanted 300000000 \
       -broadcast -chainid "$CHAIN" -remote "$REMOTE" \
       "$KEY"
   fi
@@ -55,10 +55,16 @@ deploy() { # pkgpath dir
 }
 
 # Each package imports the one before it, so each must be live first.
+# Deployed code cannot be changed: refuse to send files with Windows line endings.
+if grep -lI $'\r' "$ROOT"/p/linediff/* "$ROOT"/r/lorekeeper/* "$ROOT"/r/tips/*; then
+  echo "These files have CRLF line endings. Fix with: sed -i 's/\r\$//' <file>" >&2
+  exit 1
+fi
+
 deploy "gno.land/p/$NS/linediff" "$ROOT/p/linediff"
-deploy "gno.land/r/$NS/wiki/v2" "$ROOT/r/wiki"
-deploy "gno.land/r/$NS/gnotips" "$ROOT/r/gnotips"
+deploy "gno.land/r/$NS/lorekeeper" "$ROOT/r/lorekeeper"
+deploy "gno.land/r/$NS/tips" "$ROOT/r/tips"
 
 echo
-echo "Done: https://onyx.testnets.gno.land/r/$NS/wiki/v2"
-echo "      https://onyx.testnets.gno.land/r/$NS/gnotips"
+echo "Done: https://onyx.testnets.gno.land/r/$NS/lorekeeper"
+echo "      https://onyx.testnets.gno.land/r/$NS/tips"

@@ -13,7 +13,7 @@ The checklist after `gnokey maketx addpkg` succeeds: confirm the realm is live, 
 ## 1. Is it live?
 
 ```bash
-gnokey query vm/qpkgmeta_json -data gno.land/r/nym-zhenyan030/wiki/v2 \
+gnokey query vm/qpkgmeta_json -data gno.land/r/nym-zhenyan030/lorekeeper \
   -remote https://rpc.onyx.testnets.gno.land:443
 ```
 
@@ -41,25 +41,25 @@ Queries cost nothing and need no key. Set `R=https://rpc.onyx.testnets.gno.land:
 
 ```bash
 # Call a function that only reads (quote string arguments)
-gnokey query vm/qeval -data 'gno.land/r/nym-zhenyan030/wiki/v2.PageCount()' -remote $R
-gnokey query vm/qeval -data 'gno.land/r/nym-zhenyan030/wiki/v2.Title("welcome")' -remote $R
+gnokey query vm/qeval -data 'gno.land/r/nym-zhenyan030/lorekeeper.PageCount()' -remote $R
+gnokey query vm/qeval -data 'gno.land/r/nym-zhenyan030/lorekeeper.Title("welcome")' -remote $R
 
 # What gnoweb shows: path, a colon, then the Render path
-gnokey query vm/qrender -data 'gno.land/r/nym-zhenyan030/wiki/v2:welcome' -remote $R
+gnokey query vm/qrender -data 'gno.land/r/nym-zhenyan030/lorekeeper:welcome' -remote $R
 
 # Exported functions with their parameters, and the docs
-gnokey query vm/qfuncs -data gno.land/r/nym-zhenyan030/wiki/v2 -remote $R
-gnokey query vm/qdoc -data gno.land/r/nym-zhenyan030/wiki/v2 -remote $R
+gnokey query vm/qfuncs -data gno.land/r/nym-zhenyan030/lorekeeper -remote $R
+gnokey query vm/qdoc -data gno.land/r/nym-zhenyan030/lorekeeper -remote $R
 
 # List the files, then read one
-gnokey query vm/qfile -data gno.land/r/nym-zhenyan030/wiki/v2 -remote $R
-gnokey query vm/qfile -data gno.land/r/nym-zhenyan030/wiki/v2/gnomod.toml -remote $R
+gnokey query vm/qfile -data gno.land/r/nym-zhenyan030/lorekeeper -remote $R
+gnokey query vm/qfile -data gno.land/r/nym-zhenyan030/lorekeeper/gnomod.toml -remote $R
 
 # Bytes stored and deposit locked
-gnokey query vm/qstorage -data gno.land/r/nym-zhenyan030/wiki/v2 -remote $R
+gnokey query vm/qstorage -data gno.land/r/nym-zhenyan030/lorekeeper -remote $R
 ```
 
-`vm/qeval` answers like `(5 int)` or `("Welcome to Commonplace" string)`. It cannot call a crossing function (one that takes `cur realm`); those need a transaction. Full list of query paths: [interact-with-gnokey.md](https://github.com/gnolang/gno/blob/master/docs/users/interact-with-gnokey.md#querying-a-gnoland-network).
+`vm/qeval` answers like `(5 int)` or `("Welcome to Lorekeeper" string)`. It can also call a crossing function (one that takes `cur realm`) declared in that realm: leave `cur` out of the expression and the node passes it. Nothing a query changes is saved, so a function that writes still needs a transaction. Full list of query paths: [interact-with-gnokey.md](https://github.com/gnolang/gno/blob/master/docs/users/interact-with-gnokey.md#querying-a-gnoland-network).
 
 ## 4. Call it
 
@@ -90,7 +90,7 @@ func Greet(cur realm, name string) {
 The type comes first, then key/value pairs, all strings. Where to see them:
 
 - In the `EVENTS:` line `gnokey maketx call` prints, next to the bank transfer and storage events.
-- In the transaction result over RPC: the `tx` endpoint (by hash) or `block_results?height=...` (under `deliver_tx`, `Events`). Each Gno event carries `type`, `pkg_path`, `func` and `attrs`.
+- In the transaction result over RPC: the `tx` endpoint (by hash) or `block_results?height=...` (under `deliver_tx`, `Events`). Each Gno event carries `type`, `pkg_path` and `attrs`.
 - The node has no event search or subscription: `tx_search` and `subscribe` are not available. To query history, run or use a [tx-indexer](https://github.com/gnolang/tx-indexer) (GraphQL). See [rpc-endpoints.md](https://github.com/gnolang/gno/blob/master/docs/resources/rpc-endpoints.md).
 
 ## 6. Fixing a bug
@@ -99,7 +99,7 @@ A deployed package cannot be changed or removed (only packages marked `private` 
 
 ## 7. Share it
 
-Write a page here about what you built: what it does, its path, which functions to call, and what you learned. Start from [[welcome]]. Others can then link to it, fix it, and your realm can show the page with `wiki.Page("slug")`.
+Write a page here about what you built: what it does, its path, which functions to call, and what you learned. Start from [[welcome]]. Others can then link to it, fix it, and your realm can show the page with `lorekeeper.Page("slug")`.
 
 ## 8. Get help
 

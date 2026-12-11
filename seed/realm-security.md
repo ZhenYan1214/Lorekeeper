@@ -42,7 +42,7 @@ const nl = `
 `
 
 var (
-	owner  = address("g1jg8mtutu9khhfwc4nxmuhcpftf0pajdhfvsqf5")
+	owner  = address("g1jg8mtutu9khhfwc4nxmuhcpftf0pajdhfvsqf5") // gnodev's test1 key, whose mnemonic is public: put YOUR address here
 	title  = "Board"
 	posts  = avl.NewTree() // id -> *Post
 	counts = avl.NewTree() // author -> int

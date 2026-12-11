@@ -37,6 +37,8 @@ Library (`/p/`) packages worth knowing before you write your own. Each path was 
 | `gno.land/p/nt/urequire/v0` | Same assertions, but stop the test on failure | live |
 | `gno.land/p/nt/testutils/v0` | `TestAddress("alice")` makes a stable fake address for tests | live |
 
+**Docs pages with the traps:** [[gno.land/p/nt/avl/v0]] · [[gno.land/p/nt/seqid/v0]] · [[gno.land/p/moul/txlink/v0]] · [[gno.land/p/nt/ufmt/v0]]. Using another package? Its page is at the same kind of address: write what you learned.
+
 **Absent means you cannot import it.** `gno test` and `gno lint` download `gno.land/...` imports from `https://rpc.gno.land:443` (mainnet) into `~/.config/gno/pkg/mod`, so an absent package fails locally with `.../pkg/mod/gno.land/p/nt/addrset/v0: no such file or directory`. Use the live alternative (for addresses, `p/moul/addrset/v0`).
 
 Mainnet gave the same answers for every path above. Two others differ: `p/moul/ulist/v0` and `p/moul/typeutil/v0` are live on mainnet but absent on Onyx. They pass `gno test` locally, then a realm importing them cannot be approved on Onyx. Check imports against the chain you deploy to:
@@ -67,7 +69,7 @@ var (
 	posts   avl.Tree // seqid key -> string
 	nextID  seqid.ID
 	authors addrset.Set
-	owner   = ownable.NewWithAddress("g1jg8mtutu9khhfwc4nxmuhcpftf0pajdhfvsqf5")
+	owner   = ownable.NewWithAddress("g1jg8mtutu9khhfwc4nxmuhcpftf0pajdhfvsqf5") // gnodev's test1 key, whose mnemonic is public: put YOUR address here
 	closed  bool
 )
 

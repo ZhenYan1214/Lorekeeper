@@ -1,11 +1,22 @@
-# Welcome to Commonplace
+# Welcome to Lorekeeper
 
-A community wiki for Gno builders, stored in a realm. Anyone can edit any page from the browser. Every edit is a transaction, so every page keeps its full history, a diff for each change, and one-click reverts.
+The Gno knowledge base your AI reads before it writes code, kept right by the people who build on Gno. It is stored in a realm: anyone can edit any page from the browser, every edit is a transaction, and every page keeps its full history, a diff for each change, and one-click reverts.
+
+## Why your AI needs it
+
+AI models learned an older Gno. We gave two of them, Claude Sonnet and Claude Haiku, five small realms to write for v1.8.1 (a counter, a guestbook, a tip jar, a poll, a name registry) and ran hidden tests on what they wrote:
+
+- On their own: **0 of 10** compiled. They imported the removed `std` package and library paths that do not exist on chain.
+- With the official gnomcp agent skill: **5 of 10** passed. Every failure was the same one-line change, `avl.Tree.Get` now returning one value.
+- With these pages: **10 of 10** passed.
+
+The tasks, hidden tests and every file the models wrote are in the project repository, so you can run it again. Small test, honest caveats: five tasks, one run per model, and the pages were written by the same person who wrote the tasks.
 
 ## Start here
 
 Pick the line that sounds like you:
 
+- **I write Gno with an AI assistant.** Give it [[ai-context|Gno for AI assistants]] before it writes anything.
 - **I have a hackathon and 10 minutes.** [[quick-start|Quick start]], then [[onyx-onboarding|Onyx onboarding]].
 - **I know Go.** [[go-gotchas|What is different in Gno]].
 - **I know Solidity.** [[solidity-to-gno|From Solidity to Gno]].
@@ -32,7 +43,15 @@ To start a page, use **+ New page** on the home page, or write a link to it, lik
 
 ## Building something on Gno?
 
-Write a page about your project: what it does, its realm path, how to use it, and what you learned. Other builders can find it, link to it, and fix it, and your realm can embed any page with `wiki.Page("slug")`.
+Every realm and package can have a docs page here, named after its path: `gno.land/r/alice/app` is the page `r.alice.app`. Open `_new?path=gno.land/r/<namespace>/<name>` to start one, or link it from any page with `[[gno.land/r/<namespace>/<name>]]`.
+
+- Own the namespace? **Claim** the page to become its verified maintainer.
+- Show the docs inside your realm with `lorekeeper.Doc("gno.land/r/you/app")`: the community keeps them current and your realm displays the latest version.
+- See [[gno.land/r/nym-zhenyan030/lorekeeper|this wiki's own docs]] and [[gno.land/r/nym-zhenyan030/tips|the tips realm]] for examples.
+
+## Is this page still right?
+
+Gno changes fast and AI tools still write old Gno. Under every page, readers can **✔ check** the current revision ("I verified it") or **⚠ flag** it with a reason ("this no longer compiles"). Flagged pages are listed on the home page until someone fixes them; the fix starts with a clean slate.
 
 ## Rules
 

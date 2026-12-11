@@ -75,11 +75,11 @@ Only `summary="..."` and a bare `open` are accepted. Details can be nested insid
 ## Buttons
 
 ```markdown
-<gno-button href="/r/nym-zhenyan030/wiki/v2" label="Wiki home" />
-<gno-button href="/r/nym-zhenyan030/wiki/v2:_new" label="New page" variant="outline success" />
+<gno-button href="/r/nym-zhenyan030/lorekeeper" label="Wiki home" />
+<gno-button href="/r/nym-zhenyan030/lorekeeper:_new" label="New page" variant="outline success" />
 ```
 
-<gno-button href="/r/nym-zhenyan030/wiki/v2" label="Wiki home" /> <gno-button href="/r/nym-zhenyan030/wiki/v2:_new" label="New page" variant="outline success" />
+<gno-button href="/r/nym-zhenyan030/lorekeeper" label="Wiki home" /> <gno-button href="/r/nym-zhenyan030/lorekeeper:_new" label="New page" variant="outline success" />
 
 `href` and `label` are required, and the tag must be self-closing on one line. `variant` words, which can be combined: `outline`, `caution`, `warning`, `info`, `note`, `tip`, `success`.
 
