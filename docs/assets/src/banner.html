@@ -1,0 +1,56 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8" />
+<link rel="stylesheet" href="base.css" />
+<style>
+  .card { padding: 0; height: 830px; text-align: center; }
+  .card::before {
+    background:
+      radial-gradient(560px 380px at 40% -6%, rgba(226, 184, 99, 0.34), transparent 70%),
+      radial-gradient(520px 340px at 62% -10%, rgba(168, 220, 192, 0.16), transparent 70%);
+  }
+  .brand { display: inline-flex; align-items: center; gap: 16px; margin-top: 64px; font-size: 30px; font-weight: 900; letter-spacing: -0.02em; }
+  .brand img { width: 46px; height: 40px; }
+  h1 { font-size: 92px; line-height: 1.02; font-weight: 900; letter-spacing: -0.045em; margin-top: 32px; }
+  h1 span { background: linear-gradient(90deg, #f0d49a, #c99a45); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .sub { font-size: 23px; color: var(--text-2); margin: 26px auto 0; max-width: 900px; line-height: 1.5; }
+  .horizon { position: absolute; left: 50%; top: 540px; width: 2300px; height: 1200px; transform: translateX(-50%); border-radius: 50%;
+    background: var(--bg); box-shadow: 0 -2px 0 rgba(232, 196, 120, 0.8), 0 -46px 130px rgba(226, 184, 99, 0.3), 0 -12px 44px rgba(168, 220, 192, 0.14); }
+  .pair { position: absolute; left: 50%; top: 496px; transform: translateX(-50%); display: grid; grid-template-columns: 1fr 1fr; gap: 28px; width: 1320px; text-align: left; }
+  .win { background: #16181b; border: 1px solid var(--border-2); border-radius: 18px; overflow: hidden; box-shadow: 0 -10px 60px rgba(0,0,0,0.35); }
+  .bar { display: flex; align-items: center; justify-content: space-between; padding: 14px 20px; border-bottom: 1px solid var(--border); background: #121315; }
+  .bar .who { font-size: 16px; font-weight: 700; color: var(--text-2); }
+  .code { font-family: var(--mono); font-size: 17px; line-height: 1.75; padding: 18px 22px 22px; color: var(--text-2); white-space: pre; }
+  .code .x { color: var(--bad); }
+  .code .ok { color: var(--good); }
+  .code .c { color: var(--text-4); }
+  .fade { position: absolute; left: 0; right: 0; bottom: 0; height: 110px; background: linear-gradient(transparent, var(--bg)); }
+</style>
+</head>
+<body>
+  <div class="card">
+    <div class="brand"><img src="../logo.svg" alt="" />Lorekeeper</div>
+    <h1>Make your AI write Gno<br /><span>that compiles.</span></h1>
+    <p class="sub">An on-chain wiki your AI reads before it writes code for gno.land, kept current by the builders who hit the errors. One link to paste, nothing to install.</p>
+    <div class="horizon"></div>
+    <div class="pair">
+      <div class="win">
+        <div class="bar"><span class="who">What the model writes on its own</span><span class="tag bad">0 of 10 compile</span></div>
+<div class="code"><span class="x">import "std"</span>              <span class="c">// removed</span>
+<span class="x">"gno.land/p/demo/avl"</span>     <span class="c">// not on chain</span>
+<span class="x">runtime.PreviousRealm()</span>   <span class="c">// does not exist</span>
+<span class="x">v, ok := tree.Get(k)</span>      <span class="c">// one value now</span></div>
+      </div>
+      <div class="win">
+        <div class="bar"><span class="who">After reading Lorekeeper</span><span class="tag good">10 of 10 pass</span></div>
+<div class="code"><span class="ok">import "chain/runtime"</span>
+<span class="ok">"gno.land/p/nt/avl/v0"</span>
+<span class="ok">caller := cur.Previous().Address()</span>
+<span class="ok">v, _ := tree.Get(k).(int64)</span></div>
+      </div>
+    </div>
+    <div class="fade"></div>
+  </div>
+</body>
+</html>

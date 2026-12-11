@@ -1,0 +1,63 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8" />
+<link rel="stylesheet" href="base.css" />
+<style>
+  .rows { display: grid; gap: 22px; }
+  .row { display: grid; grid-template-columns: 330px 1fr 170px; align-items: center; gap: 32px; background: var(--surface); border: 1px solid var(--border-2); border-radius: 20px; padding: 26px 30px; }
+  .row h3 { font-size: 25px; font-weight: 700; }
+  .row .what { color: var(--text-3); font-size: 16px; margin-top: 6px; line-height: 1.45; }
+  .cells { display: grid; grid-template-columns: repeat(10, 1fr); gap: 8px; }
+  .cell { height: 46px; border-radius: 9px; border: 1px solid var(--bad-line); background: var(--bad-soft); display: grid; place-items: center; font-family: var(--mono); font-size: 13px; color: var(--bad); }
+  .cell.pass { border-color: var(--good-line); background: var(--good-soft); color: var(--good); }
+  .legend { display: grid; grid-template-columns: repeat(10, 1fr); gap: 8px; margin-top: 8px; font-family: var(--mono); font-size: 12px; color: var(--text-4); text-align: center; }
+  .score { text-align: right; }
+  .score b { font-size: 52px; font-weight: 900; letter-spacing: -0.04em; }
+  .score span { display: block; color: var(--text-3); font-size: 15px; margin-top: 2px; }
+  .row.a .score b { color: var(--bad); }
+  .row.b .score b { color: var(--brand); }
+  .row.c { border-color: var(--good-line); background: linear-gradient(90deg, rgba(168,220,192,0.07), var(--surface) 60%); }
+  .row.c .score b { color: var(--good); }
+  .why { margin-top: 14px; display: flex; flex-wrap: wrap; gap: 8px; }
+</style>
+</head>
+<body>
+  <div class="card">
+    <div class="head">
+      <div>
+        <div class="eyebrow">The test · gno v1.8.1</div>
+        <h2>Same models, same tasks. <em>Only the reading changed.</em></h2>
+        <p>Claude Sonnet and Claude Haiku each wrote five small realms (counter, guestbook, tip jar, poll, name registry), graded by hidden tests. No compiler, no web, one try.</p>
+      </div>
+      <img class="logo" src="../logo.svg" alt="" />
+    </div>
+
+    <div class="rows">
+      <div class="row a">
+        <div><h3>On their own</h3><div class="what">No documents</div>
+          <div class="why"><span class="tag bad">import "std"</span><span class="tag bad">p/demo/avl</span><span class="tag bad">runtime.PreviousRealm()</span></div></div>
+        <div><div class="cells"><i class="cell">✕</i><i class="cell">✕</i><i class="cell">✕</i><i class="cell">✕</i><i class="cell">✕</i><i class="cell">✕</i><i class="cell">✕</i><i class="cell">✕</i><i class="cell">✕</i><i class="cell">✕</i></div>
+          <div class="legend"><span>Sonnet</span><span></span><span></span><span></span><span></span><span>Haiku</span><span></span><span></span><span></span><span></span></div></div>
+        <div class="score"><b>0/10</b><span>none compiled</span></div>
+      </div>
+      <div class="row b">
+        <div><h3>Official gnomcp skill</h3><div class="what">~290 KB, the gno.land team's agent skill</div>
+          <div class="why"><span class="tag bad">v, ok := tree.Get(k)</span> <span class="tag">all 5 failures</span></div></div>
+        <div><div class="cells"><i class="cell pass">✓</i><i class="cell pass">✓</i><i class="cell pass">✓</i><i class="cell">✕</i><i class="cell">✕</i><i class="cell pass">✓</i><i class="cell pass">✓</i><i class="cell">✕</i><i class="cell">✕</i><i class="cell">✕</i></div>
+          <div class="legend"><span>Sonnet</span><span></span><span></span><span></span><span></span><span>Haiku</span><span></span><span></span><span></span><span></span></div></div>
+        <div class="score"><b>5/10</b><span>3 + 2 passed</span></div>
+      </div>
+      <div class="row c">
+        <div><h3>With Lorekeeper</h3><div class="what">The wiki's pages, ~160 KB</div>
+          <div class="why"><span class="tag good">every realm passed</span></div></div>
+        <div><div class="cells"><i class="cell pass">✓</i><i class="cell pass">✓</i><i class="cell pass">✓</i><i class="cell pass">✓</i><i class="cell pass">✓</i><i class="cell pass">✓</i><i class="cell pass">✓</i><i class="cell pass">✓</i><i class="cell pass">✓</i><i class="cell pass">✓</i></div>
+          <div class="legend"><span>Sonnet</span><span></span><span></span><span></span><span></span><span>Haiku</span><span></span><span></span><span></span><span></span></div></div>
+        <div class="score"><b>10/10</b><span>all passed</span></div>
+      </div>
+    </div>
+
+    <div class="foot"><span>Spec, hidden tests, every answer and the grading script: <b>experiment/</b></span><span>Small sample, caveats listed there</span></div>
+  </div>
+</body>
+</html>

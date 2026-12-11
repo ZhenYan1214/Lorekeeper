@@ -1,0 +1,62 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8" />
+<link rel="stylesheet" href="base.css" />
+<style>
+  .grid { display: grid; grid-template-columns: 360px 1fr 1fr 1fr; gap: 0; border: 1px solid var(--border-2); border-radius: 20px; overflow: hidden; background: var(--surface); }
+  .grid > div { padding: 24px 30px; border-top: 1px solid var(--border); display: flex; flex-direction: column; justify-content: center; }
+  .grid > .h { border-top: 0; background: var(--surface-2); color: var(--text-3); font-size: 15px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; padding: 18px 30px; }
+  .name h3 { font-size: 24px; font-weight: 700; }
+  .name span { color: var(--text-3); font-size: 16px; margin-top: 4px; }
+  .big { font-size: 44px; font-weight: 900; letter-spacing: -0.04em; }
+  .small { color: var(--text-3); font-size: 15px; margin-top: 2px; }
+  .bar { height: 14px; border-radius: 999px; background: var(--surface-2); margin-top: 12px; overflow: hidden; }
+  .bar i { display: block; height: 100%; border-radius: 999px; }
+  .bad { color: var(--bad); } .mid { color: var(--brand); } .good { color: var(--good); }
+  .bar .bad { background: var(--bad); } .bar .mid { background: var(--brand); } .bar .good { background: var(--good); }
+  .win { background: linear-gradient(90deg, rgba(168,220,192,0.06), transparent); }
+  .note { margin-top: 26px; display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  .note > div { border: 1px solid var(--border-2); border-radius: 16px; padding: 20px 24px; background: var(--surface); color: var(--text-2); font-size: 17px; line-height: 1.5; }
+  .note b { color: var(--text); }
+</style>
+</head>
+<body>
+  <div class="card">
+    <div class="head">
+      <div>
+        <div class="eyebrow">Round 2 · new tasks · with a compiler</div>
+        <h2>A compiler lets you retry. <em>The page gets it right first.</em></h2>
+        <p>Five new realms (bank, to-do list, auction, faucet, a relay that calls another realm), the page frozen beforehand, and each agent free to compile and test up to 8 times per task.</p>
+      </div>
+      <img class="logo" src="../logo.svg" alt="" />
+    </div>
+
+    <div class="grid">
+      <div class="h">What the agent read</div><div class="h">Hidden tests passed</div><div class="h">Compiles used</div><div class="h">Right on the first compile</div>
+
+      <div class="name"><h3>Nothing</h3><span>Haiku misread the first error and gave up</span></div>
+      <div><span class="big bad">3/10</span></div>
+      <div><span class="big">25</span><div class="bar"><i class="bad" style="width:100%"></i></div></div>
+      <div><span class="big bad">3/10</span></div>
+
+      <div class="name"><h3>Official gnomcp skill</h3><span>268 KB · fixed <span class="mono">tree.Get</span> by trial</span></div>
+      <div><span class="big good">10/10</span></div>
+      <div><span class="big">17</span><div class="bar"><i class="mid" style="width:68%"></i></div></div>
+      <div><span class="big mid">7/10</span></div>
+
+      <div class="name win"><h3>Lorekeeper AI page</h3><span>6 KB · one page, unchanged</span></div>
+      <div class="win"><span class="big good">10/10</span></div>
+      <div class="win"><span class="big">10</span><div class="bar"><i class="good" style="width:40%"></i></div></div>
+      <div class="win"><span class="big good">10/10</span></div>
+    </div>
+
+    <div class="note">
+      <div><b>Without a working compiler</b>, on the same new tasks: nothing 0/10, official skill 8/10, Lorekeeper page 10/10.</div>
+      <div><b>Every failed compile on a real chain</b> is a failed deploy, or a newcomer stuck on an error message they can't read.</div>
+    </div>
+
+    <div class="foot"><span>Claude Sonnet and Claude Haiku, one run each · every compile logged in <b>experiment/round2/</b></span><span>Small sample, caveats listed there</span></div>
+  </div>
+</body>
+</html>

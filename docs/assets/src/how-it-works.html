@@ -1,0 +1,87 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8" />
+<link rel="stylesheet" href="base.css" />
+<style>
+  .flow { display: grid; grid-template-columns: 340px 64px 1fr 64px 360px; align-items: stretch; }
+  .box { background: var(--surface); border: 1px solid var(--border-2); border-radius: 20px; padding: 26px 28px; }
+  .box h3 { font-size: 25px; font-weight: 700; margin-top: 10px; }
+  .box p { color: var(--text-3); font-size: 17px; line-height: 1.5; margin-top: 8px; }
+  .code { margin-top: 16px; font-family: var(--mono); font-size: 15px; color: var(--text-2); background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; line-height: 1.65; }
+  .code .bad { color: var(--bad); }
+  .arrow { display: flex; align-items: center; justify-content: center; }
+  .arrow svg { width: 44px; height: 20px; }
+
+  .realm { border-color: var(--brand-line); background: linear-gradient(180deg, rgba(226,184,99,0.07), var(--surface) 55%); }
+  .realm .title { display: flex; align-items: center; gap: 12px; }
+  .realm .title img { width: 34px; height: 30px; }
+  .acts { margin-top: 18px; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .act { border: 1px solid var(--border-2); background: var(--surface-2); border-radius: 14px; padding: 14px 16px; }
+  .act b { font-size: 19px; font-weight: 700; }
+  .act span { display: block; color: var(--text-3); font-size: 15px; line-height: 1.45; margin-top: 4px; }
+  .act.flag { border-color: var(--bad-line); background: var(--bad-soft); } .act.flag b { color: var(--bad); }
+  .act.check { border-color: var(--good-line); background: var(--good-soft); } .act.check b { color: var(--good); }
+  .act.claim { border-color: var(--info-line); background: var(--info-soft); } .act.claim b { color: var(--info); }
+
+  .agent .out { margin-top: 16px; display: grid; gap: 10px; }
+  .agent .line { display: flex; align-items: center; gap: 10px; font-size: 16px; color: var(--text-2); }
+  .agent .line i { width: 20px; height: 20px; border-radius: 6px; border: 1px solid var(--good-line); background: var(--good-soft); flex: none; display: grid; place-items: center; }
+  .agent .line i::after { content: ""; width: 8px; height: 4px; border-left: 2px solid var(--good); border-bottom: 2px solid var(--good); transform: rotate(-45deg) translate(1px, -1px); }
+
+  .rule { margin-top: 30px; display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 18px; }
+  .rule > div { border: 1px solid var(--border-2); border-radius: 16px; padding: 22px 26px; background: var(--surface); }
+  .rule h4 { font-size: 20px; font-weight: 700; }
+  .rule p { color: var(--text-3); font-size: 16px; margin-top: 6px; line-height: 1.5; }
+</style>
+</head>
+<body>
+  <div class="card">
+    <div class="head">
+      <div>
+        <div class="eyebrow">How it works</div>
+        <h2>Builders fix it once. <em>Every AI reads the fix.</em></h2>
+        <p>The wiki is a Gno realm: every page, edit and review lives on chain with an author and a block. Coding assistants read it as plain text before they write a line.</p>
+      </div>
+      <img class="logo" src="../logo.svg" alt="" />
+    </div>
+
+    <div class="flow">
+      <div class="box">
+        <div class="eyebrow">A builder</div>
+        <h3>Hits an error</h3>
+        <p>Code from an old tutorial, or from an AI trained on one, fails on today's chain.</p>
+        <div class="code"><span class="bad">undefined: std</span><br />→ open the page, fix it</div>
+      </div>
+      <div class="arrow"><svg viewBox="0 0 44 20"><path d="M0 10h38M30 3l8 7-8 7" stroke="#6a655c" stroke-width="2" fill="none" /></svg></div>
+      <div class="box realm">
+        <div class="title"><img src="../logo.svg" alt="" /><div class="eyebrow">r/nym-zhenyan030/lorekeeper · on chain</div></div>
+        <h3>One transaction from the browser</h3>
+        <div class="acts">
+          <div class="act"><b>✏️ Edit</b><span>New revision, line diff, revert any time</span></div>
+          <div class="act check"><b>✔ Check</b><span>"I verified this revision"</span></div>
+          <div class="act flag"><b>⚠ Flag</b><span>"Outdated or wrong", with a reason</span></div>
+          <div class="act claim"><b>Claim</b><span>Own your realm's docs page by namespace</span></div>
+        </div>
+      </div>
+      <div class="arrow"><svg viewBox="0 0 44 20"><path d="M0 10h38M30 3l8 7-8 7" stroke="#6a655c" stroke-width="2" fill="none" /></svg></div>
+      <div class="box agent">
+        <div class="eyebrow">Your AI assistant</div>
+        <h3>Reads before it writes</h3>
+        <div class="code">ai-context/raw<br />_llms  <span style="color:var(--text-4)">(via gnomcp)</span></div>
+        <div class="out">
+          <div class="line"><i></i>Current API, linked to gno source</div>
+          <div class="line"><i></i>Which pages were checked or flagged</div>
+          <div class="line"><i></i>How to call any documented realm</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="rule">
+      <div><h4>Wrong answers stop spreading</h4><p>A flag shows on the page, at the top of the home page and in <span class="mono">_llms</span> until someone fixes it.</p></div>
+      <div><h4>Every realm gets a docs page</h4><p><span class="mono">gno.land/r/alice/app</span> ↔ <span class="mono">r.alice.app</span>. Anyone writes it; the namespace owner claims it.</p></div>
+      <div><h4>Embed live docs in your realm</h4><p><span class="mono">lorekeeper.Section(…)</span> returns the latest sanitized text, updated in the same block as the edit.</p></div>
+    </div>
+  </div>
+</body>
+</html>

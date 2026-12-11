@@ -1,0 +1,92 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8" />
+<link rel="stylesheet" href="base.css" />
+<style>
+  .arch { display: grid; grid-template-columns: 330px 1fr 330px; gap: 34px; align-items: stretch; }
+  .col { display: grid; gap: 18px; align-content: start; }
+  .box { background: var(--surface); border: 1px solid var(--border-2); border-radius: 18px; padding: 22px 24px; }
+  .box h3 { font-size: 22px; font-weight: 700; margin-top: 8px; }
+  .box p { color: var(--text-3); font-size: 16px; line-height: 1.5; margin-top: 6px; }
+  .via { margin-top: 12px; display: flex; flex-wrap: wrap; gap: 8px; }
+  .realm { border-color: var(--brand-line); background: linear-gradient(180deg, rgba(226,184,99,0.07), var(--surface) 50%); padding: 26px 28px; }
+  .realm .title { display: flex; align-items: center; gap: 12px; }
+  .realm .title img { width: 34px; height: 30px; }
+  .files { margin-top: 20px; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .file { background: var(--surface-2); border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; }
+  .file b { font-family: var(--mono); font-size: 16px; color: var(--brand); font-weight: 500; }
+  .file span { display: block; color: var(--text-3); font-size: 14.5px; margin-top: 4px; line-height: 1.4; }
+  .store { margin-top: 18px; border: 1px dashed var(--border-2); border-radius: 12px; padding: 14px 16px; color: var(--text-2); font-size: 15.5px; line-height: 1.5; }
+  .store .mono { color: var(--text); }
+  .lbl { font-family: var(--mono); font-size: 13px; color: var(--text-4); margin-bottom: -8px; }
+  .api { margin-top: 18px; }
+  .dep { border-color: var(--info-line); background: var(--info-soft); }
+  .dep .eyebrow { color: var(--info); }
+</style>
+</head>
+<body>
+  <div class="card">
+    <div class="head">
+      <div>
+        <div class="eyebrow">Architecture</div>
+        <h2>One realm. <em>No server, no frontend, no indexer.</em></h2>
+        <p>gnoweb renders the realm's <span class="mono">Render()</span> output and turns its forms into transactions. If gno.land is up, the wiki is up.</p>
+      </div>
+      <img class="logo" src="../logo.svg" alt="" />
+    </div>
+
+    <div class="arch">
+      <div class="col">
+        <div class="lbl">reads · signs</div>
+        <div class="box">
+          <div class="eyebrow">People</div>
+          <h3>Browser + wallet</h3>
+          <p>Read on gnoweb. Edit, revert, fork, check, flag or claim in one transaction.</p>
+          <div class="via"><span class="tag">Adena</span><span class="tag">gnokey</span></div>
+        </div>
+        <div class="box">
+          <div class="eyebrow">AI assistants</div>
+          <h3>Plain text, no install</h3>
+          <p>Any page as Markdown, and an index with every page's review status.</p>
+          <div class="via"><span class="tag">:slug/raw</span><span class="tag">:_llms</span><span class="tag">gnomcp</span></div>
+        </div>
+      </div>
+
+      <div class="box realm">
+        <div class="title"><img src="../logo.svg" alt="" /><div class="eyebrow">gno.land/r/nym-zhenyan030/lorekeeper</div></div>
+        <div class="files">
+          <div class="file"><b>wiki.gno</b><span>pages, revisions, rate limit, admin, read API</span></div>
+          <div class="file"><b>render.gno</b><span>every view: page, history, diff, edit form, _llms</span></div>
+          <div class="file"><b>pkgdocs.gno</b><span>realm docs pages, path ↔ slug, Claim</span></div>
+          <div class="file"><b>reviews.gno</b><span>Check, Flag, flagged index</span></div>
+          <div class="file"><b>links.gno</b><span>[[wiki links]], backlink index</span></div>
+          <div class="file"><b>markdown.gno</b><span>sanitizer, sections, form escaping</span></div>
+        </div>
+        <div class="store">Stored in <span class="mono">avl.Tree</span>s, append-only: every revision keeps its author, block, summary and line stats. A revert is a new revision, so nothing is lost.</div>
+        <div class="api"><div class="eyebrow" style="color:var(--text-3)">Read API · callable by any realm, no <span class="mono">cur</span></div><div class="via"><span class="tag brand">Page</span><span class="tag brand">Section</span><span class="tag brand">Doc</span><span class="tag brand">Status</span><span class="tag brand">Flagged</span><span class="tag brand">Backlinks</span><span class="tag brand">Source</span></div></div>
+        <div class="api"><div class="eyebrow" style="color:var(--text-3)">Transactions · crossing functions, author = <span class="mono">cur.Previous()</span></div><div class="via"><span class="tag">Edit</span><span class="tag">Revert</span><span class="tag">Fork</span><span class="tag">Lock</span><span class="tag">Claim</span><span class="tag good">Check</span><span class="tag bad">Flag</span><span class="tag">SetAdmin</span></div></div>
+      </div>
+
+      <div class="col">
+        <div class="lbl">imports · is imported by</div>
+        <div class="box dep">
+          <div class="eyebrow">p/…/linediff</div>
+          <h3>Line diff in Gno</h3>
+          <p>Prefix/suffix trim, LCS on the middle, colored hunks.</p>
+        </div>
+        <div class="box dep">
+          <div class="eyebrow">r/sys/users</div>
+          <h3>Namespace check</h3>
+          <p>Claim succeeds only for the address that owns the namespace.</p>
+        </div>
+        <div class="box">
+          <div class="eyebrow">Any other realm</div>
+          <h3>Live docs inside it</h3>
+          <p><span class="mono">lorekeeper.Section(…)</span>, <span class="mono">Doc(…)</span>, <span class="mono">Status(…)</span>, e.g. <span class="mono">r/…/tips</span></p>
+        </div>
+      </div>
+    </div>
+  </div>
+</body>
+</html>
