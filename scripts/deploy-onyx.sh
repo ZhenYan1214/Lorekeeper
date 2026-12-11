@@ -5,8 +5,9 @@
 #
 # Onyx runs the "inert" code-submission policy: a new package is stored but not
 # active until the chain's package approver enables it, usually within a
-# minute. The realm imports linediff, so linediff must be live before the realm
-# is submitted. Safe to re-run: packages already on chain are skipped.
+# minute. The wiki imports linediff and gnotips imports the wiki, so each is
+# submitted only once the one it imports is live. Safe to re-run: packages
+# already on chain are skipped.
 set -euo pipefail
 export PATH=$HOME/.local/go/bin:$HOME/go/bin:$PATH
 
@@ -53,9 +54,11 @@ deploy() { # pkgpath dir
   wait_live "$1"
 }
 
-# The library first: the realm imports it.
+# Each package imports the one before it, so each must be live first.
 deploy "gno.land/p/$NS/linediff" "$ROOT/p/linediff"
 deploy "gno.land/r/$NS/wiki/v2" "$ROOT/r/wiki"
+deploy "gno.land/r/$NS/gnotips" "$ROOT/r/gnotips"
 
 echo
 echo "Done: https://onyx.testnets.gno.land/r/$NS/wiki/v2"
+echo "      https://onyx.testnets.gno.land/r/$NS/gnotips"

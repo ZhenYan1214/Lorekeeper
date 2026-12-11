@@ -8,6 +8,7 @@
 |---|---|
 | Wiki realm | [`gno.land/r/nym-zhenyan030/wiki/v2`](https://onyx.testnets.gno.land/r/nym-zhenyan030/wiki/v2) |
 | Line-diff package | [`gno.land/p/nym-zhenyan030/linediff`](https://onyx.testnets.gno.land/p/nym-zhenyan030/linediff) |
+| Embed demo | [`gno.land/r/nym-zhenyan030/gnotips`](https://onyx.testnets.gno.land/r/nym-zhenyan030/gnotips): a "Gno tip of the block" realm that stores no text and reads each tip live from a wiki section |
 
 ## Why
 
@@ -59,7 +60,7 @@ flowchart LR
     end
     W --> D[p/nym-zhenyan030/linediff<br/>LCS line diff]
     R --> D
-    O[Any other realm] -->|"wiki.Page(slug)<br/>wiki.Section(slug, heading)"| W
+    O[Any other realm<br/>e.g. r/nym-zhenyan030/gnotips] -->|"wiki.Page(slug)<br/>wiki.Section(slug, heading)"| W
 ```
 
 - **Storage.** Pages live in an `avl.Tree` keyed by slug. A page holds every revision (author, block height, body, summary, revert target, line stats). History is append-only: a revert writes a new revision equal to the old one, so nothing is ever lost.
@@ -95,16 +96,17 @@ Measured on Onyx: creating a 4.5–6 KB page used 97M–134M gas, about 0.1 GNOT
 
 ### Tests
 
-40 tests, all passing: `gno test ./...`
+45 tests, all passing: `gno test ./...`
 
 - `linediff`: diff correctness, reconstruction of both sides, line numbers, hunks, fences, size cap, and `ChangeStats` checked against the full diff on 79 cases, 60 of them generated.
 - `wiki` (external test package, so every call really crosses into the realm): create/edit/validation, revert, lock and admin guards, rate limit, embed API, rendering of every route, the `\n` prefill fallback, links and backlinks (code fences, prefix-slug collisions, label escaping), forks, worst-case gas, and attacks: forms smuggled through indented fences, list fences, HTML comments, unclosed fences and the embed API; backslash un-escaping; lock squatting; pagination.
+- `gnotips`: a tip follows a live wiki edit with nothing redeployed, a removed section falls back to a link, a form planted in the wiki cannot reach the embedding realm, and page titles cannot break out of link labels.
 
 ## Creativity
 
 - **The contract is the app.** No frontend, no server, no indexer: `Render()` serves every view, and gnoweb forms turn it into an editor. If gno.land is up, the wiki is up.
 - **A wiki with a blockchain's memory.** Attribution and history are not a feature someone has to build; they come from the chain. Every line of every page can be traced to an address and a block.
-- **Knowledge as a dependency.** `wiki.Page("slug")` and `wiki.Section("slug", "Heading")` let a realm show living documentation that its community keeps up to date.
+- **Knowledge as a dependency.** `wiki.Page("slug")` and `wiki.Section("slug", "Heading")` let a realm show living documentation that its community keeps up to date. [`gnotips`](https://onyx.testnets.gno.land/r/nym-zhenyan030/gnotips) shows it working: fix a section on the wiki and the tip changes there in the same block.
 - **Written for AI readers too.** `/raw` and `_llms` turn the wiki into a context source for coding assistants, which is where outdated Gno code comes from today.
 
 ## User appeal
@@ -117,6 +119,8 @@ Measured on Onyx: creating a 4.5–6 KB page used 97M–134M gas, about 0.1 GNOT
 ## Documentation and demo
 
 ### Embed a page in your realm
+
+[`r/nym-zhenyan030/gnotips`](https://onyx.testnets.gno.land/r/nym-zhenyan030/gnotips) is a complete example: 14 tips, each one a `(page, heading)` pair, rendered with `wiki.Section` and a link back to the page to improve it ([source](r/gnotips/gnotips.gno)). The smallest version:
 
 ```go
 package mydocs
@@ -171,12 +175,12 @@ Events: `PageEdited`, `PageReverted`, `PageForked`, `PageLocked`.
 Requires gno, gnodev and gnokey v1.8.1.
 
 ```bash
-gno test ./...                                    # 40 tests
+gno test ./...                                    # 45 tests
 gnodev local -paths gno.land/r/nym-zhenyan030/wiki/v2 # http://127.0.0.1:8888/r/nym-zhenyan030/wiki/v2
 bash scripts/seed.sh local                        # write the seed pages to the local chain
 ```
 
-Deploying to Onyx under your own namespace: change `NS` in `scripts/deploy-onyx.sh` and the module paths, then run it. It submits `linediff`, waits until the approver has made it live, then submits the realm.
+Deploying to Onyx under your own namespace: change `NS` in `scripts/deploy-onyx.sh` and the module paths, then run it. It submits `linediff`, waits until the approver has made it live, then submits the wiki, then `gnotips`.
 
 ### Repository
 
@@ -188,6 +192,7 @@ r/wiki/
   markdown.gno     sanitizer, sections, titles, form escaping
   render.gno       every gnoweb view
   *_test.gno       tests
+r/gnotips/         embed demo: "Gno tip of the block", read live from the wiki
 seed/              the 19 seed pages, as Markdown
 scripts/           deploy-onyx.sh, seed.sh, check-seed.py (page rules), v1-moved.sh
 ```
