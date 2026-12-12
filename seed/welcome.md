@@ -49,6 +49,18 @@ Every realm and package can have a docs page here, named after its path: `gno.la
 - Show the docs inside your realm with `lorekeeper.Doc("gno.land/r/you/app")`: the community keeps them current and your realm displays the latest version.
 - See [[gno.land/r/nym-zhenyan030/lorekeeper|this wiki's own docs]] and [[gno.land/r/nym-zhenyan030/tips|the tips realm]] for examples.
 
+## Wanted: pages nobody has written yet
+
+The official docs cover these, but no page here says what goes wrong with them yet. If you have used one, start the page: one transaction, and every agent that reads this wiki gets it.
+
+- Calling a node from a bot or frontend: errors that come back as HTTP 200, int64 values sent as strings, `broadcast_tx_sync` accepted but not run
+- Coins a realm issues itself (`banker.IssueCoin`): the denom form, the name rules, what holders cannot do
+- `private = true` packages: what they cannot do
+- `gnodev` beyond the basics: `-remote` to fetch packages from a chain, `-txs-file`, `-add-account`
+- A frontend outside gnoweb: gno-js, gnoclient, the `gnoconnect` meta tags
+- Images and links in `Render`: which hosts gnoweb shows, and the `sanitize` helpers
+- Multisig accounts with `gnokey`
+
 ## Is this page still right?
 
 Gno changes fast and AI tools still write old Gno. Under every page, readers can **✔ check** the current revision ("I verified it") or **⚠ flag** it with a reason ("this no longer compiles"). Flagged pages are listed on the home page until someone fixes them; the fix starts with a clean slate.

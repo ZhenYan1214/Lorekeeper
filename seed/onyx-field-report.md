@@ -59,6 +59,15 @@ Each message and its fix is on [[common-errors]].
 
 A realm's docs page can prevent most of these. Say how much gas and storage deposit a call needs, which arguments it takes, whether it wants coins and who may call it. To start one, click **Document a realm** on the wiki's home page: the template has a table with exactly those columns. It lives at `r.<namespace>.<name>`; [[gno.land/r/nym-zhenyan030/lorekeeper]] shows a filled-in table.
 
+## Out of gas, by a sliver
+
+Most out-of-gas failures were not bad guesses. They used the simulated gas with no margin, and the block needed a little more:
+
+- Onyx: 742 of 1,761 failed transactions (42%) were short of gas by less than 5%, from 55 addresses.
+- Mainnet: 290 of 830 (35%), from 139 addresses, 274 of them short by less than 0.1%, 14 of them plain GNOT transfers. The fees charged for them came to 41.7 GNOT.
+
+Set `-gas-wanted` at least 5% above the simulated gas, as the official gas guide says; a wallet or script that fills it in for you should do the same. `python3 scripts/gas-near-miss.py mainnet` reruns these numbers.
+
 ## What changed on this wiki because of it
 
 - [[common-errors]] now has these deploy and call messages, with fixes checked against the gno v1.8.1 source.

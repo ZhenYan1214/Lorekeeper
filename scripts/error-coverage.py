@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """How many real Onyx failures does the error lookup answer?
 
-Usage: python3 scripts/error-coverage.py [--top]
+Usage: python3 scripts/error-coverage.py [mainnet] [--since HEIGHT] [--top]
 
 Fetches every failed deploy and call on Onyx from the public indexer (the same
 query as onyx-field-report.py), keeps the platform failures (not a realm's own
@@ -10,6 +10,11 @@ real: a temporary copy of this repository gets a test that saves
 seed/common-errors.md as the "common-errors" page and calls
 Render("_errors?q=<message>") once per distinct message. --top also prints the
 heading that ranked first for each message, to check it is the right fix.
+
+The pages were written from Onyx's failures, so the Onyx number is in-sample.
+Two out-of-sample checks: `mainnet` reads gnoland-1's failures instead, which
+no page was written from, and `--since HEIGHT` keeps only failures after that
+block, for failures that happened after the page was frozen.
 
 Prints aggregate numbers and messages with addresses and paths replaced, never
 a builder's address or realm path. Needs gno v1.8.1 on PATH and GNOROOT set.
@@ -50,10 +55,20 @@ def anonymize(s):
     return re.sub(r"gno\.land/([rp])/[\w./-]+?(?=[:\"\s]|$)", r"gno.land/\1/you123/app", s)
 
 
+CHAIN = "Onyx"
+if "mainnet" in sys.argv:
+    CHAIN = "Mainnet"
+    fr.INDEXER = "https://indexer.gno.land/graphql/query"
+SINCE = ""
+if "--since" in sys.argv:
+    SINCE = "block_height:{gt:%d}, " % int(sys.argv[sys.argv.index("--since") + 1])
+
+
 def messages():
-    failed = fr.txs("success:{eq:false}, messages:{value:{MsgAddPackage:{}}}", "response { log error }")
+    failed = fr.txs(SINCE + "success:{eq:false}, messages:{value:{MsgAddPackage:{}}}", "response { log error }")
+    calls = fr.txs(SINCE + "success:{eq:false}, messages:{value:{MsgCall:{}}}", "response { log error }")
     counts, first = collections.Counter(), {}
-    for txs, rules in ((failed, fr.DEPLOY_RULES), (fr.calls(), fr.CALL_RULES)):
+    for txs, rules in ((failed, fr.DEPLOY_RULES), (calls, fr.CALL_RULES)):
         for t in txs:
             r = t["response"] or {}
             log = r.get("log") or ""
@@ -114,7 +129,9 @@ def main():
 
     total = sum(n for _, n in items)
     answered = sum(n for i, (_, n) in enumerate(items) if found[i][0])
-    print("Onyx platform failures (failed deploys and calls that are not a realm's own panic): %d" % total)
+    if not items:
+        sys.exit("no platform failures found")
+    print(CHAIN + (" after block " + SINCE.split("gt:")[1].split("}")[0] if SINCE else "") + " platform failures (failed deploys and calls that are not a realm's own panic): %d" % total)
     print("Distinct messages: %d" % len(items))
     print("Answered by the error lookup: %d of %d (%.0f%%)" % (answered, total, 100.0 * answered / total))
     for i, (q, n) in enumerate(items):

@@ -45,7 +45,7 @@ Every `maketx` command ends with the key name. Common flags:
 | `-chainid onyx-1` | must match the chain (default `dev`) |
 | `-remote $R` | node to use (default `127.0.0.1:26657`) |
 | `-broadcast` | sign, simulate and send; `true` by default in v1.8 |
-| `-simulate only` | dry run: print gas used, storage fee and a suggested fee, send nothing |
+| `-simulate only` | dry run: print gas used, storage fee and a suggested fee, send nothing. Set `-gas-wanted` at least 5% above the gas used: exact figures fail in the block |
 | `-simulate skip` | send without simulating first |
 | `-max-deposit 5000000ugnot` | cap the storage deposit this transaction may lock |
 | `-memo "text"` | free text attached to the transaction |

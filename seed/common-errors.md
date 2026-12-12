@@ -113,7 +113,7 @@ The account had less than the transaction tried to take: the left number is the 
 
 ### `gas used (2001101) exceeds tx's gas wanted (1000000) during operation: WriteFlat; simulate with consensus maximum ...`
 
-`-gas-wanted` was too low. The operation name only says where the gas ran out: `WriteFlat` and `DepthSet` while saving state, `ReadFlat` while loading it, `CPUCycles` while computing. Run the same command with `-simulate only`: it sends nothing and prints `GAS USED`. Set `-gas-wanted` a little above that, and `-gas-fee` to at least gas-wanted / 1000 ugnot. The fee is not refunded, so do not guess high on every call. The most common failure on Onyx: see [[onyx-field-report]].
+`-gas-wanted` was too low. The operation name only says where the gas ran out: `WriteFlat` and `DepthSet` while saving state, `ReadFlat` while loading it, `CPUCycles` while computing. Run the same command with `-simulate only`: it sends nothing and prints `GAS USED`. Set `-gas-wanted` **at least 5% above** that, as the official gas guide says, and `-gas-fee` to at least gas-wanted / 1000 ugnot: the block can use a little more gas than the simulation did. Most failures miss by a sliver: on mainnet, 290 out-of-gas transactions from 139 addresses were short by less than 5% (274 by less than 0.1%), even plain GNOT transfers, and their fees, 41.7 GNOT, were charged anyway. If a wallet or script fills in the gas for you, check that it adds a margin. The most common failure on Onyx too: see [[onyx-field-report]].
 
 ### `storage deposit processing encountered one or more errors: lockStorageDeposit failed for realm ...: unable to transfer deposit ..., insufficient coins error`
 
