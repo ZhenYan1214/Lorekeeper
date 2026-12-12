@@ -12,7 +12,7 @@ gnokey delete mykey
 gnokey export -key mykey -output-path mykey.armor   # encrypted backup
 ```
 
-Keys live in `~/.config/gno` (change with `-home`). `-nobackup` hides the mnemonic on screen.
+Keys live in your gno home: `~/.config/gno` on Linux, `~/Library/Application Support/gno` on macOS, `%AppData%\gno` on Windows. Change it with `-home` or `GNOHOME`. `-nobackup` hides the mnemonic on screen.
 
 ## Read-only queries (free, no key)
 
@@ -85,6 +85,9 @@ func main(cur realm) {
 	counter.Increment(cross(cur), 3)
 	println("count is now", counter.Count())
 }
+
+// Output:
+// count is now 5
 ```
 
 ```bash

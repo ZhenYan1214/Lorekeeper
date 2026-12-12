@@ -5,14 +5,14 @@ Gno looks like Go and mostly is Go, but a few things will surprise you. This pag
 | In Go you... | In Gno... |
 |---|---|
 | start goroutines, use channels and `select` | Not supported. Code runs in a single thread. |
-| write generics, call `min`, `max`, `clear` | Not supported. Gno targets the Go 1.17 spec (`any` is allowed). |
+| write generics, call `min`, `max`, `clear` | Not supported: roughly Go 1.18 syntax without generics (`any` is allowed). |
 | `import "fmt"` | Only in `_test.gno` files. Use `gno.land/p/nt/ufmt/v0` (`ufmt.Sprintf`) in realm code. |
-| use `reflect`, `unsafe`, `sync`, `encoding/json`, `os` | These packages do not exist. |
+| use `reflect`, `unsafe`, `sync`, `encoding/json`, `os` | These packages do not exist in realm code (tests get a small `os` and `fmt`). |
 | call `sort.Slice` | Implement `sort.Interface` and call `sort.Sort`. |
 | call `rand.Intn` | `math/rand` is Go's `math/rand/v2`: `rand.IntN`. |
 | keep state in a database | Package globals of a realm *are* the database: saved after each transaction. |
 | read `time.Now()` for the wall clock | You get the block time. In `gno test` it starts at 2009-02-13 23:31:30 UTC. |
-| run `init()` at every program start | `init()` runs once, when the package is deployed. |
+| run `init()` at every program start | `init()` runs once, when the package goes live. |
 | return an `error` to abort | Returning an error keeps the state changes. `panic` rolls the transaction back. |
 | range over a map in random order | Maps iterate in insertion order, on every node. |
 | name a package anything | The name must match `^[a-z][a-z0-9_]+$`. |
@@ -32,7 +32,7 @@ select statements are not permitted
 
 There is also no `sync` package, and no need for locks: transactions run one after another.
 
-## Go 1.17 language, minus a few things
+## Go 1.18 syntax, minus generics and a few things
 
 Generics fail (`name T not defined in fileset`), and so does `min(a, b)`: `built-in min requires go1.21 or later`. Dot imports fail with `dot imports not allowed in gno`. Predeclared names cannot be shadowed: `rune := rune('a')` compiles in Go but not in Gno. There are no complex numbers.
 
@@ -66,7 +66,7 @@ var (
 )
 
 func init() {
-	created = time.Now() // block time of the deploy transaction
+	created = time.Now() // block time when the package went live
 }
 
 func Inc(cur realm) int {
@@ -77,7 +77,7 @@ func Inc(cur realm) int {
 
 Consequences:
 
-- `init()` (or `init(cur realm)`) runs once in the realm's lifetime, at deploy. Use it as a constructor. Inside it, `cur.Previous().Address()` is the deployer.
+- `init()` (or `init(cur realm)`) runs once in the realm's lifetime, when it goes live. On Onyx and mainnet that is when the approver enables it, after your `addpkg`. Use it as a constructor. Inside it, `cur.Previous().Address()` is the deployer on chain, but the **empty address under `gno test`**: write an owner as a constant, not from `init`.
 - Every byte you keep costs a storage deposit. For collections that grow, use `avl.Tree` (`gno.land/p/nt/avl/v0`) rather than a big map: a map write re-saves the whole map. See [effective-gno.md](https://github.com/gnolang/gno/blob/master/docs/resources/effective-gno.md).
 - Never store `cur` or `cur.Previous()`: store the address. See [[common-errors]].
 
@@ -86,7 +86,7 @@ Consequences:
 | | `gno.land/p/...` (package) | `gno.land/r/...` (realm) |
 |---|---|---|
 | Role | library | app with state and an address |
-| Globals | reset each transaction, read-only after `init` | saved on chain |
+| Globals | set by `init`, read-only afterwards | saved on chain |
 | `cur realm` functions | not allowed | yes |
 | Can import | `/p/` only | `/p/` and `/r/` |
 
@@ -96,6 +96,6 @@ Every validator must compute the same result, so nothing reads the outside world
 
 ## Deployed code is permanent
 
-A package path can be deployed once and never changed. Ship a fix as a new path, for example `.../myapp/v2`. Test before you deploy: `gno test ./...` and `gno lint ./...`.
+A package path can be deployed once and never changed (unless its `gnomod.toml` says `private = true`). Ship a fix as a new path, for example `.../myapp/v2`, and plan how state moves: [[upgrading-realms]]. Test before you deploy: `gno test ./...` and `gno lint ./...`.
 
 See also: [[interrealm-cheat-sheet]] · [[common-errors]] · [[solidity-to-gno]] · [[outdated-tutorials]]

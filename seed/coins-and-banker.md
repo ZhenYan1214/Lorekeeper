@@ -24,15 +24,14 @@ import (
 	"gno.land/p/nt/ufmt/v0"
 )
 
+// Write the owner as a constant. Read from cur.Previous() in init, it would
+// be the deployer on chain but the empty address under gno test.
+const owner = address("g1jg8mtutu9khhfwc4nxmuhcpftf0pajdhfvsqf5") // gnodev's test1 key: put YOUR address here
+
 var (
-	owner address  // set once, at deploy
 	total int64    // ugnot tipped, all time
 	tips  avl.Tree // tipper address -> int64 ugnot
 )
-
-func init(cur realm) {
-	owner = cur.Previous().Address() // the deployer
-}
 
 // Tip records the ugnot attached with -send.
 func Tip(cur realm) {
@@ -74,7 +73,38 @@ func Render(_ string) string {
 }
 ```
 
-Tested with `gno test` (a 500 ugnot tip, a refused withdraw by a stranger, a withdraw by the owner) and `gno lint`. In a test, set what was attached with `testing.SetOriginSend(...)` and credit the realm yourself with `testing.IssueCoins(chain.PackageAddress("gno.land/r/you123/tipjar"), ...)`: the test runner does not move coins for you.
+Its test: a 500 ugnot tip, a refused withdraw by a stranger, a withdraw by the owner. Set what was attached with `testing.SetOriginSend(...)` and credit the realm yourself with `testing.IssueCoins(...)`: the test runner does not move coins for you.
+
+```go
+package tipjar_test
+
+import (
+	"chain"
+	"testing"
+
+	"gno.land/p/nt/testutils/v0"
+	"gno.land/p/nt/uassert/v0"
+	"gno.land/r/you123/tipjar"
+)
+
+func TestTipJar(cur realm, t *testing.T) {
+	owner := address("g1jg8mtutu9khhfwc4nxmuhcpftf0pajdhfvsqf5")
+	alice := testutils.TestAddress("alice")
+	tip := chain.NewCoins(chain.NewCoin("ugnot", 500))
+
+	testing.SetRealm(testing.NewUserRealm(alice))
+	testing.SetOriginSend(tip)
+	testing.IssueCoins(chain.PackageAddress("gno.land/r/you123/tipjar"), tip)
+	tipjar.Tip(cross(cur))
+	uassert.Equal(t, int64(500), tipjar.TippedBy(alice))
+
+	testing.SetOriginSend(nil)
+	uassert.AbortsContains(t, cur, "only the owner", func() { tipjar.Withdraw(cross(cur)) })
+
+	testing.SetRealm(testing.NewUserRealm(owner))
+	uassert.Equal(t, int64(500), tipjar.Withdraw(cross(cur)))
+}
+```
 
 Tip 1 GNOT, then withdraw:
 
@@ -95,7 +125,7 @@ gnokey maketx call -pkgpath gno.land/r/you123/tipjar -func Withdraw \
 3. **If the realm never reads the attached coins, the call fails** with an "unobserved send" error ("never read the send-envelope"), so coins cannot get stuck in a realm that does not know it was paid. Calling `unsafe.OriginSend()`, or spending through an `OriginSend` banker, counts as reading.
 4. `OriginSend()` reports what was attached to the **whole transaction**, not to your function. If another realm or a `maketx run` script calls you, the coins went to the caller, not you. `runtime.AssertOriginCall()` panics with `invalid non-origin call` unless your function is the one the message named, which closes that hole.
 
-You cannot pay a realm in its deploy transaction on Onyx: under the `inert` policy `init()` runs later, so `addpkg -send` is refused. Fund it after it is live, with a call like `Tip`.
+You cannot pay a realm in its deploy transaction on Onyx or mainnet: both use the `inert` policy, under which `init()` runs later, so `addpkg -send` is refused. Fund it after it is live, with a call like `Tip`.
 
 ## Banker types
 

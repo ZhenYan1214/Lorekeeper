@@ -1,0 +1,2 @@
+module = "gno.land/r/buildertest/app"
+gno = "0.9"

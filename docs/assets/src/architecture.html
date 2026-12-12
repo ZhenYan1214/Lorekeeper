@@ -49,7 +49,7 @@
           <div class="eyebrow">AI assistants</div>
           <h3>Plain text, no install</h3>
           <p>Any page as Markdown, and an index with every page's review status.</p>
-          <div class="via"><span class="tag">:slug/raw</span><span class="tag">:_llms</span><span class="tag">gnomcp</span></div>
+          <div class="via"><span class="tag">:slug/raw</span><span class="tag">:_llms</span><span class="tag">:_errors</span><span class="tag">gnomcp</span></div>
         </div>
       </div>
 
@@ -62,6 +62,7 @@
           <div class="file"><b>reviews.gno</b><span>Check, Flag, flagged index</span></div>
           <div class="file"><b>links.gno</b><span>[[wiki links]], backlink index</span></div>
           <div class="file"><b>markdown.gno</b><span>sanitizer, sections, form escaping</span></div>
+          <div class="file"><b>errors.gno</b><span>_errors: paste an error, get the fix</span></div>
         </div>
         <div class="store">Stored in <span class="mono">avl.Tree</span>s, append-only: every revision keeps its author, block, summary and line stats. A revert is a new revision, so nothing is lost.</div>
         <div class="api"><div class="eyebrow" style="color:var(--text-3)">Read API · callable by any realm, no <span class="mono">cur</span></div><div class="via"><span class="tag brand">Page</span><span class="tag brand">Section</span><span class="tag brand">Doc</span><span class="tag brand">Status</span><span class="tag brand">Flagged</span><span class="tag brand">Backlinks</span><span class="tag brand">Source</span></div></div>

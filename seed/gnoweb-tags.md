@@ -138,12 +138,12 @@ Forms turn a page into a transaction UI. This wiki disables forms inside page te
 ```
 
 - `exec="Func"` calls an exported crossing function of **the same realm**; there is no way to target another realm. Field `name`s must match the function's parameters, in order.
-- Without `exec`, `path="..."` turns the form into a plain GET: gnoweb redirects to `realm:path?field=value`, so `Render` can read the query.
+- Without `exec`, `path="..."` makes a form whose submission gnoweb redirects to `realm:path?field=value`, so `Render` can read the query.
 - `<gno-input>`: `name` (required), `type` (`text`, `number`, `email`, `tel`, `password`, `radio`, `checkbox`), `placeholder` (also the label), `value`, `description`, `readonly="true"`, `required="true"`, `checked="true"` (radio and checkbox only, which also need `value`).
-- `<gno-textarea>`: `name`, `rows` (2 to 10), `value`, `placeholder`, `description`, `readonly`, `required`. In `value`, a backslash followed by `n` becomes a real line break (and backslash `t` a tab), so write the newlines of prefilled text that way. Text that really contains a backslash and `n` cannot be prefilled safely.
+- `<gno-textarea>`: `name`, `rows` (2 to 10), `value`, `placeholder`, `description`, `readonly="true"`, `required="true"` (a bare `readonly` does nothing). In `value`, a backslash followed by `n` becomes a real line break (and backslash `t` a tab), so write the newlines of prefilled text that way. Text that really contains a backslash and `n` cannot be prefilled safely.
 - `<gno-select>`: one self-closing tag per option; tags with the same `name` form one dropdown. Mark the default with `selected="true"`.
 - Every line inside a form must be one of those tags, all self-closing. Close the form with `</gno-form>`: a blank line does not end it.
-- Without a connected wallet, gnoweb shows the equivalent `gnokey` command under the form.
+- When you submit an `exec` form, gnoweb shows the equivalent `gnokey` command; a wallet extension may sign it instead.
 
 **Security:** if your realm displays text written by users, neutralize these tags in that text. Otherwise anyone can plant a prefilled form that calls your realm's functions when someone else signs it.
 

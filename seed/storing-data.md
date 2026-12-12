@@ -98,10 +98,10 @@ At the end of a transaction the VM saves every value reachable from a package-le
 | `map` | small, bounded sets (under about 250 entries) | one object: changing one entry re-saves all of it |
 | slice | short lists | its elements live in one array object, so it is loaded whole |
 | `bptree.BPTree` (`gno.land/p/nt/bptree/v0`) | large sorted indexes | same methods as `avl.Tree`, many entries per stored node |
-| `addrset.Set` (`gno.land/p/moul/addrset/v0`; the `p/nt` copy is not on Onyx) | a set of addresses (members, allowlist) | do not change it inside its own iteration |
+| `addrset.Set` (`gno.land/p/moul/addrset/v0`; the `p/nt` copy is not on Onyx) | a set of addresses (members, allowlist) | AVL-backed: about 2 KB per address; the zero value is ready to use |
 | `seqid.ID` (`gno.land/p/nt/seqid/v0`) | increasing ids that sort correctly as tree keys | use `.String()` (7 chars) or `.Binary()` (8 bytes) as the key |
 
-The map and `avl.Tree` figures come from [Effective Gno](https://github.com/gnolang/gno/blob/master/docs/resources/effective-gno.md#prefer-avltree-over-map-for-scalable-storage): a map is cheaper in bytes (153 vs 2,029 per entry) but its updates cost O(n), and it loses to the tree past roughly 250 entries. The `addrset` doc says it stores about 0.9 KB per address, against about 2 KB with an AVL backing.
+The map and `avl.Tree` figures come from [Effective Gno](https://github.com/gnolang/gno/blob/master/docs/resources/effective-gno.md#prefer-avltree-over-map-for-scalable-storage): a map is cheaper in bytes (153 vs 2,029 per entry) but its updates cost O(n), and it loses to the tree past roughly 250 entries. The `p/nt/addrset` doc says its B+ tree stores about 0.9 KB per address, but that package is not deployed; the AVL-backed `p/moul/addrset` you can import costs about 2 KB.
 
 So a tree is not free for small data. [costcard](https://github.com/cyberhooman/costcard), another Gno Tavern build, measured a guestbook moved from a slice to an `avl.Tree`: with 30 signatures, each new one locked 0.2025 GNOT instead of 0.0092, and its gas grew 26 times faster. If a list stays short and is always read whole, a slice is cheaper; measure your own calls with `-simulate only` before you choose.
 

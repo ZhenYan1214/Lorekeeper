@@ -84,9 +84,17 @@ How to call one:
 | The direct caller: a user, or the realm that called you | `cur.Previous().Address()` |
 | The account that signed the transaction | `unsafe.OriginCaller()` |
 | Your own realm's address and path | `cur.Address()`, `cur.PkgPath()` |
-| The deployer, inside `init()` | `unsafe.OriginCaller()` or `unsafe.PreviousRealm().Address()`: both name the deploying account, and only while `init()` runs |
+| The deployer, inside `init()` | `unsafe.OriginCaller()` or `unsafe.PreviousRealm().Address()`: both name the deploying account, and only while `init()` runs. Under `gno test` they are the empty address, so write an owner as a constant |
 
 Use `cur.Previous()` for permission checks. With `OriginCaller()`, any realm the user calls could call you in their name.
+
+## The realm type and callbacks
+
+A `realm` value has these methods: `Address()`, `PkgPath()`, `Previous()`, `IsUser()` (true for a user call and for a `maketx run` script), `IsUserCall()` (a direct MsgCall only), `IsUserRun()`, `IsCode()`, `IsEphemeral()`, `IsCurrent()`, `Sub(subpath)`, `Subpath()`, `String()`. A check like "only realms may call me" is `if cur.Previous().IsUser() { panic(...) }`.
+
+Another realm's state is read-only to you. `other.X = 5` does not compile (`cannot directly mutate gno.land/r/you123/other.X from ...`), and writing through a pointer it exported, `other.Config.N = 7`, panics with `cannot directly modify readonly tainted object (use a method or crossing function)`. Call one of its crossing functions instead.
+
+To let another realm run your code later, for example a DAO executing a proposal, hand it a callback. A closure keeps writing your realm's variables when the other realm calls it, even from a later transaction. Prefer a crossing callback, `func(cur realm)`, run with `cb(cross(cur))`, as `gno.land/r/gov/dao` does (`NewSimpleExecutor`): the callback then gets its own `cur`.
 
 ## Package paths moved
 
@@ -100,7 +108,7 @@ Library packages now live under `gno.land/p/nt/` with a version suffix:
 | `gno.land/p/demo/testutils` | `gno.land/p/nt/testutils/v0` |
 | `gno.land/p/demo/ownable` | `gno.land/p/nt/ownable/v0` |
 
-Also in `p/nt/...`: `urequire`, `seqid`, `mux`, `grc20`, `grc721`, `addrset`, `mdalert`.
+Also in `p/nt/...`: `urequire`, `seqid`, `mux`, `grc20`, `grc721`, `mdalert` (tokens: [[tokens]]). `p/nt/addrset` is not deployed; use `gno.land/p/moul/addrset/v0`.
 
 `avl.Tree.Get(key)` returns **one** value (`nil` if the key is missing). Use `Has(key)` to test for a key.
 

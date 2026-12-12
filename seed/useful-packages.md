@@ -12,12 +12,12 @@ Library (`/p/`) packages worth knowing before you write your own. Each path was 
 | `gno.land/p/nt/bptree/v0` | B+ tree with the same API as avl; fewer, larger nodes | live |
 | `gno.land/p/moul/addrset/v0` | Set of addresses: `Add`, `Has`, `Remove`, `Size`, iterate | live |
 | `gno.land/p/nt/addrset/v0` | Same idea, newer copy in the monorepo | **absent** |
-| `gno.land/p/nt/seqid/v0` | `seqid.ID` counter; `Next()` gives sortable string keys like `0000001` | live |
+| `gno.land/p/nt/seqid/v0` | `seqid.ID` counter; `Next().String()` gives sortable keys like `0000001` | live |
 | `gno.land/p/nt/ufmt/v0` | Small `fmt`: `Sprintf`, `Sprint`, `Errorf`, `Println` | live |
 | `gno.land/p/nt/ownable/v0` | Single owner: `NewWithAddress`, `AssertOwnedBy`, `TransferOwnership` | live |
 | `gno.land/p/nt/ownable/exts/authorizable/v0` | Owner plus a list of authorized addresses | live |
 | `gno.land/p/moul/authz/v0` | Swappable authority: a member list or another contract approves privileged actions | live |
-| `gno.land/p/nt/grc20/v0` | Fungible token (ERC-20 style): `NewToken`, ledger, tellers | live |
+| `gno.land/p/nt/grc20/v0` | Fungible token (ERC-20 style): `NewToken`, ledger, tellers. How to use both: [[tokens]] | live |
 | `gno.land/p/nt/grc721/v0` | NFT (ERC-721 style); metadata, royalty, enumerable extensions in sibling folders | live |
 | `gno.land/p/nt/treasury/v0` | Treasury holding coins and GRC20 tokens, with payment history | live |
 | `gno.land/p/nt/mux/v0` | Router for `Render`: `HandleFunc("posts/{id}", ...)`, `GetVar("id")` | live |

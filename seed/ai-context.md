@@ -15,11 +15,11 @@ These rules are not hypothetical. On Onyx, at least 19 deployed packages never w
 5. **`avl.Tree.Get` returns one value.** `v := tree.Get(k)` is `nil` when the key is missing. `v, ok := tree.Get(k)` does not compile. Write `n, _ := tree.Get(k).(int64)` or test with `tree.Has(k)`.
 6. **Coins sent with a call** are `unsafe.OriginSend()` (`chain/runtime/unsafe`), a `chain.Coins`; read the amount with `.AmountOf("ugnot")`.
 7. **To send coins**, make a banker with the realm token: `banker.NewBanker(banker.BankerTypeRealmSend, cur)`, then `b.SendCoins(cur.Address(), to, chain.Coins{{"ugnot", n}})`. For balances, `banker.NewReadonlyBanker().GetCoins(addr)`.
-8. **Block height** is `runtime.ChainHeight()` (`int64`). A package-level `var start = runtime.ChainHeight()` records the deploy height.
+8. **Block height** is `runtime.ChainHeight()` (`int64`). A package-level `var start = runtime.ChainHeight()` records the height at which the package went live: on Onyx and mainnet, when the approver enabled it, which is after your `addpkg`.
 9. **Events**: `chain.Emit("Name", "key1", value1, "key2", value2)`, all strings.
-10. **No goroutines, no `fmt`, no generics in realms.** Use `strconv` or `gno.land/p/nt/ufmt/v0`. Iterate maps never; iterate `avl.Tree` (sorted, deterministic).
+10. **No goroutines, no generics (in any package), no `fmt` outside tests.** Use `strconv` or `gno.land/p/nt/ufmt/v0`. Maps iterate deterministically, in insertion order, but for a collection that grows use `avl.Tree`: a map write re-saves the whole map, while the tree loads only the nodes it touches and iterates in key order.
 11. **`Render(path string) string` returns Markdown** and runs as a free query with a gas cap: paginate, do not loop over everything users can add.
-12. **An owner address in code is yours to fill in.** Never copy one from an example: `g1jg8mtutu9khhfwc4nxmuhcpftf0pajdhfvsqf5` is gnodev's test1 key, and anyone can sign with it.
+12. **Write the owner as a constant, and fill it in yourself.** `owner = cur.Previous().Address()` inside `init` is the deployer on chain but the empty address under `gno test`, so no test can act as the owner. Never copy an address from an example: `g1jg8mtutu9khhfwc4nxmuhcpftf0pajdhfvsqf5` is gnodev's test1 key, and anyone can sign with it.
 13. **Tests**: `testing.SetRealm(testing.NewUserRealm(addr))` to act as a user, `testing.SetOriginSend(coins)`, `testing.SkipHeights(n)`, `uassert.AbortsContains(t, cur, "msg", fn)` from `gno.land/p/nt/uassert/v0`. Config is `gnomod.toml`, not `gno.mod`.
 
 ## One realm that uses all of it
@@ -91,7 +91,8 @@ Each rule, in the gno source at tag v1.8.1, so you can check it instead of trust
 ## Where to look next
 
 - Old code to new code, line by line: [[interrealm-cheat-sheet]] and [[outdated-tutorials]]
-- An error message you do not recognize: [[common-errors]]
+- An error message you do not recognize: look it up with `gno_render` `gno.land/r/nym-zhenyan030/lorekeeper:_errors?q=<the error>`, or read [[common-errors]]
 - Go habits that break: [[go-gotchas]]
 - Storing data, rendering, testing: [[storing-data]], [[render-patterns]], [[testing-realms]]
+- Tokens and NFTs: [[tokens]]. A new version of a deployed realm: [[upgrading-realms]]
 - How to use a specific realm: its docs page, `r.<namespace>.<name>` (see the home page list)

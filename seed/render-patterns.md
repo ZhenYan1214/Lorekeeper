@@ -20,7 +20,7 @@ Split off the query with `strings.Cut(path, "?")` and decode it with `url.ParseQ
 - **Keep Render cheap.** It runs as a query with a gas limit that each node sets. Never loop over a list that users can grow: page through an `avl.Tree` with `IterateByOffset` or `ReverseIterateByOffset`, and compute counts, sorted indexes and excerpts when data is written.
 - **Escape user text** with `gno.land/p/nt/markdown/sanitize/v0`: `InlineText` in link text and headings, `TableCell` in tables, `Block` for bodies. Form tags in user text need more: see [[realm-security]].
 - **Transaction links:** `gno.land/p/moul/txlink/v0` builds links to gnoweb's `$help` page, where the reader signs the call.
-- **Forms:** a `gno-form` tag with `exec="Add"` puts a form for your realm's `Add` function on the page, one field per parameter. Without `exec`, a `path` attribute makes a plain GET form that sends the fields to `Render` as a query string. Tags and attributes: [[gnoweb-tags]].
+- **Forms:** a `gno-form` tag with `exec="Add"` puts a form for your realm's `Add` function on the page, one field per parameter. Without `exec`, a `path` attribute makes a form that gnoweb redirects to `realm:path?field=value`, so `Render` reads the fields as a query string. Tags and attributes: [[gnoweb-tags]].
 
 ## txlink
 

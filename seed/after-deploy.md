@@ -1,6 +1,6 @@
 # Deployed. Now what?
 
-The checklist after `gnokey maketx addpkg` succeeds: confirm the realm is live, use it, read its state for free, watch its events, and ship fixes. Every query below was run against Onyx in December 2026, on this wiki's own realm.
+The checklist after `gnokey maketx addpkg` succeeds: confirm the realm is live, use it, read its state for free, watch its events, and ship fixes. Every command below is a gnokey v1.8.1 query path that works on Onyx and mainnet (checked in December 2026); the examples use this wiki's own realm.
 
 ## Checklist
 

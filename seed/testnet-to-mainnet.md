@@ -40,9 +40,9 @@ The gas price moves with demand, so query it again before a big deploy. Package 
 
 ## What is different
 
-**Real money.** Mainnet GNOT has value and there is no faucet. You need GNOT from the genesis allocation or a transfer. Every deploy locks a storage deposit: 100 ugnot per byte, so a 60 KB realm locks about 6 GNOT, plus gas.
+**Real money.** Mainnet GNOT has value and there is no faucet. You need GNOT from the genesis allocation or a transfer. Every deploy locks a storage deposit: 100 ugnot per byte, on the bytes stored, which run above the source size (a 17 KB package stored 21 KB on Onyx). A 60 KB realm locks at least 6 GNOT, plus gas; `-simulate only` prints the exact `STORAGE FEE`.
 
-**Nothing carries over.** Mainnet and Onyx are separate chains with separate state. Your Onyx username, packages, realm data and balances do not exist on mainnet. For example, `gno.land/r/nym-zhenyan030/lorekeeper` is `live` on Onyx and `absent` on mainnet. You must register your name again, deploy every package again, and re-create any data your realm needs (seed it through your realm's functions or an `init()`).
+**Nothing carries over.** Mainnet and Onyx are separate chains with separate state. Your Onyx username, packages, realm data and balances do not exist on mainnet. A package you deployed only on Onyx shows `"status":"absent"` in mainnet's `vm/qpkgmeta_json`. You must register your name again, deploy every package again, and re-create any data your realm needs (seed it through your realm's functions or an `init()`).
 
 **Approvers.** Both chains store new packages as **inert** and enable them only after an approver sends `MsgEnablePackage`. The approver lists differ: `params/vm:p:pkg_approvers` returns 4 addresses on mainnet and 7 on Onyx. Onyx has an approver bot that usually enables a package within a minute. How fast mainnet approves, and what it checks, is not documented that we could find. Deploy, then watch `vm/qpkgmeta_json` until it says `live`.
 
@@ -50,7 +50,7 @@ The gas price moves with demand, so query it again before a big deploy. Package 
 
 1. **Chain ID**: `-chainid gnoland-1` instead of `onyx-1`.
 2. **Remote**: `-remote https://rpc.gno.land:443` on every `gnokey` command.
-3. **Funding**: check the key holds real GNOT: `gnokey query bank/balances/<g1addr> -remote https://rpc.gno.land:443`. Budget gas plus 0.1 GNOT per KB of code and state.
+3. **Funding**: check the key holds real GNOT: `gnokey query bank/balances/<g1addr> -remote https://rpc.gno.land:443`. Budget gas plus a little over 0.1 GNOT per KB of code and state, and check with `-simulate only`.
 4. **Namespace**: register your username on mainnet with `gno.land/r/sys/namereg/v0` (same `Register` call as in [[onyx-onboarding]], new chain ID and remote), or deploy under your `g1...` address.
 5. **Module paths**: if your namespace changed, update `module = "..."` in every `gnomod.toml` and every import of your own packages. Run `gno test ./...` and `gno lint ./...` again.
 6. **Deploy order**: `/p/` packages first; wait for `"status":"live"` before deploying realms that import them.

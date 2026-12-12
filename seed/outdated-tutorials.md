@@ -14,6 +14,7 @@ Gno changed a lot before mainnet. Blog posts (Medium, Hashnode, dev.to), videos 
 | `v, ok := tree.Get(k)` | Old `avl` API | `v := tree.Get(k)` (`nil` if missing), `tree.Has(k)` |
 | `ownable.New()`, `ownable.NewWithOrigin()` | Old `ownable` | `ownable.NewWithAddress(addr)` |
 | `grc20.NewToken("Foo", "FOO", 4)` | Old `grc20` | `token, ledger = grc20.NewToken("Foo", "FOO", 4, 0, cur)` inside `init(cur realm)` |
+| `grc721.NewBasicNFT(...)`, `nft.Mint(...)` | Not in v1.8.1 | `collection, ledger = grc721.NewToken(name, symbol, 0, cur)` in `init(cur realm)`, then `ledger.Mint(to, tid)`: [[tokens]] |
 | `banker.NewBanker(type)` with one argument | Old banker | `banker.NewBanker(type, cur)`; for reads `banker.NewReadonlyBanker()` |
 | `std.TestSetOrigCaller` and other `std.Test...` helpers | Old test helpers | `testing.SetOriginCaller(addr)`, `testing.SetRealm(testing.NewUserRealm(addr))` |
 | a `gno.mod` file | Old package config | `gnomod.toml`. `gno mod tidy` converts an old `gno.mod` |

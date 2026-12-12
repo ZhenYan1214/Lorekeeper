@@ -56,7 +56,7 @@ gnokey maketx addpkg \
   -broadcast -chainid onyx-1 -remote https://rpc.onyx.testnets.gno.land:443 mykey
 ```
 
-**Onyx does not activate a package immediately.** The chain runs the `inert` submission policy: your package is stored first, then an approver bot type-checks it and enables it, usually within a minute. Check where it stands:
+**Onyx does not activate a package immediately.** The chain runs the `inert` submission policy: your package is stored first, then an approver bot type-checks it and enables it; in our deploys that took under a minute. Check where it stands:
 
 ```bash
 gnokey query vm/qpkgmeta_json -data gno.land/r/nym-alice123/hello \
@@ -77,9 +77,9 @@ Things to know:
 |---|---|
 | Minimum gas price | 1 ugnot per 1,000 gas |
 | Storage deposit | 100 ugnot per byte (0.1 GNOT per KB), locked against the bytes your transaction adds |
-| Registering a name | 0 GNOT, plus about 0.73 GNOT of storage deposit |
+| Registering a name | 0 GNOT, plus a storage deposit (about 0.73 GNOT when we registered) |
 
-A 60 KB realm locks about 6 GNOT of storage deposit when you deploy it. One faucet drip is plenty for a hackathon.
+A 60 KB realm locks at least 6 GNOT of storage deposit when you deploy it: the chain counts stored bytes, a little more than the source. `-simulate only` prints the exact `STORAGE FEE`. One faucet drip is plenty for a hackathon.
 
 ## 5. Use it
 

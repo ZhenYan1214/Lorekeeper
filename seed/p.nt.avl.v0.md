@@ -36,7 +36,7 @@ func names() []string {
 | `Remove(key)` | `(value any, removed bool)` |
 | `Size()` | `int` |
 | `GetByIndex(i)` | `(key string, value any)`, the i-th key in sorted order |
-| `Iterate(start, end, cb)` / `ReverseIterate` | visits keys in `[start, end)`; `""` means no bound |
+| `Iterate(start, end, cb)` / `ReverseIterate` | `Iterate` visits keys in `[start, end)`, ascending; `ReverseIterate` visits `[start, end]`, descending, both bounds included. `""` means no bound |
 | `IterateByOffset(offset, count, cb)` / `ReverseIterateByOffset` | for pages: skip `offset`, visit `count` |
 
 ## Gotchas

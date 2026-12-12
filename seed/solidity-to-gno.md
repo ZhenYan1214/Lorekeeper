@@ -10,7 +10,7 @@ How Solidity concepts map to Gno, with a tested token example. Checked against g
 | `library` | a pure package at `gno.land/p/<namespace>/<name>` (no state) |
 | storage variables | package-level variables, saved after each transaction |
 | `mapping(address => uint)` | `avl.Tree` from `gno.land/p/nt/avl/v0`, keyed by `addr.String()` |
-| `constructor` | `func init(cur realm)`: runs once, at deploy |
+| `constructor` | `func init(cur realm)`: runs once, when the package goes live |
 | `function f() external` | `func F(cur realm, ...)`: a crossing function users can call |
 | `view` / `pure` | a function without `cur realm`, queried for free with `vm/qeval`; plus `Render(path string) string` for the web page |
 | `msg.sender` | `cur.Previous().Address()` |
@@ -53,11 +53,14 @@ var (
 	owner  *ownable.Ownable
 )
 
-// constructor: runs once, at deploy.
+// The owner as a constant: cur.Previous() in init would be the empty address under gno test.
+const admin = address("g1jg8mtutu9khhfwc4nxmuhcpftf0pajdhfvsqf5") // gnodev's test1 key: put YOUR address here
+
+// constructor: runs once, when the package goes live.
 func init(cur realm) {
 	token, ledger = grc20.NewToken("Demo Token", "DEMO", 6, 0, cur)
 	teller = ledger.CallerTeller()
-	owner = ownable.NewWithAddress(cur.Previous().Address()) // the deployer
+	owner = ownable.NewWithAddress(admin)
 }
 
 // view: no cur parameter, free to query.
@@ -103,7 +106,7 @@ gnokey maketx call -pkgpath gno.land/r/you123/mytoken -func Buy \
   -broadcast -chainid onyx-1 -remote https://rpc.onyx.testnets.gno.land:443 mykey
 ```
 
-grc20 already emits `Transfer`, `Mint`, `Burn` and `Approval` events. A non-owner calling `Mint` gets `ownable: caller is not owner`.
+grc20 already emits `Transfer` (a mint has an empty `from`, a burn an empty `to`) and `Approval` events, plus `NewToken` at creation. A capped supply, a registry entry and a second realm moving users' tokens: [[tokens]]. A non-owner calling `Mint` gets `ownable: caller is not owner`.
 
 ## A mapping
 
@@ -134,7 +137,7 @@ Keys are strings and iterate in sorted order (`votes.Iterate("", "", cb)`). A pl
 - **Returning an error does not revert.** State you changed before `return err` is saved. Only `panic` rolls back.
 - **`tx.origin` is as unsafe as in Solidity.** Any realm the user calls can call you, and `unsafe.OriginCaller()` is still the user. Use `cur.Previous().Address()`.
 - **`msg.value` is per transaction, not per call.** `unsafe.OriginSend()` returns the coins attached to the whole message, so every realm in the call chain sees them. Pair it with `runtime.AssertOriginCall()`, as `gno.land/r/gnoland/wugnot` does.
-- **No upgrades.** A path can be deployed once (`package already exists`). Plan the migration: keep data in a realm the new version can read, or export it.
+- **No upgrades.** A path can be deployed once (`package already exists`). Plan the migration before you deploy v1: [[upgrading-realms]].
 - **Calls into other realms are explicit.** `other.F(cross(cur))` switches to the other realm's storage and identity. Inside it, `cur.Previous()` is your realm.
 - **No `fallback` / `receive`.** Coins can also arrive by a plain bank send that runs no code.
 

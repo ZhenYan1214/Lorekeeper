@@ -86,9 +86,9 @@ echo
 echo "Done: https://gno.land/r/$NS/lorekeeper"
 echo "      https://gno.land/r/$NS/tips"
 echo
-echo "Next, write the pages. The core set (about 50 KB of text, roughly 25-30 GNOT of deposit):"
-echo "  NS=$NS SEED_DIR=$OUT/seed bash scripts/seed.sh mainnet $KEY welcome ai-context common-errors onyx-field-report quick-start realm-security storing-data interrealm-cheat-sheet p.nt.avl.v0 r.$NS.lorekeeper"
-echo "Or every page (about 130 KB, roughly 65-70 GNOT):"
+echo "Next, write the pages. The core set (about 65 KB of text, roughly 35-40 GNOT of deposit):"
+echo "  NS=$NS SEED_DIR=$OUT/seed bash scripts/seed.sh mainnet $KEY welcome ai-context common-errors onyx-field-report quick-start realm-security storing-data interrealm-cheat-sheet tokens upgrading-realms p.nt.avl.v0 r.$NS.lorekeeper"
+echo "Or every page (about 150 KB, roughly 75-80 GNOT):"
 echo "  NS=$NS SEED_DIR=$OUT/seed bash scripts/seed.sh mainnet $KEY"
 echo "Then add these two lines at the top of the DoraHacks build's Details:"
 echo "  Mainnet deployment link: https://gno.land/r/$NS/lorekeeper"

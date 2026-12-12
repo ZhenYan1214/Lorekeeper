@@ -1,0 +1,35 @@
+name: test
+
+# Every push checks the realms and the wiki pages against the Gno that runs
+# on mainnet (gnoland-1) and Onyx: gno v1.8.1.
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.25"
+
+      - name: Install gno v1.8.1
+        run: |
+          git clone --depth 1 --branch v1.8.1 https://github.com/gnolang/gno "$HOME/gno-src"
+          (cd "$HOME/gno-src/gnovm" && go install ./cmd/gno)
+          echo "GNOROOT=$HOME/gno-src" >> "$GITHUB_ENV"
+
+      - name: Lint
+        run: gno lint ./...
+
+      - name: Test the realms, the library and the experiment's reference answers
+        run: gno test ./...
+
+      - name: Check the wiki pages (size, links, forms)
+        run: python3 scripts/check-seed.py
+
+      - name: Compile and test every code example in the wiki pages
+        run: python3 scripts/check-code.py

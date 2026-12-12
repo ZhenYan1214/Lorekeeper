@@ -15,6 +15,7 @@ How to test an interrealm v2 realm with `gno test`: where tests go, how to call 
 | A panic across a realm boundary | `uassert.AbortsContains(t, cur, "text", func() { ... })` |
 | A panic in the same realm | `uassert.PanicsWithMessage(t, cur, "exact text", func() { ... })` |
 | Stop the test on failure | `urequire.Equal(...)` instead of `uassert.Equal(...)` |
+| Act as the realm's owner | Write the owner as a constant in the realm. An owner taken from `cur.Previous()` in `init` is the empty address under `gno test` (filetests use `g1wymu47drhr0kuq2098m792lytgtj2nyx77yrsm`), so `ownable: caller is not owner` |
 
 `uassert` and `urequire` live at `gno.land/p/nt/uassert/v0` and `gno.land/p/nt/urequire/v0`. Both also have `Equal`, `NotEqual`, `True`, `False`, `Nil`, `NotNil`, `Empty`, `NoError`, `ErrorContains`, `NotPanics`, `NotAborts`, `PanicsContains` and `AbortsWithMessage`.
 

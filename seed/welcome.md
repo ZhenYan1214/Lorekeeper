@@ -21,13 +21,13 @@ Pick the line that sounds like you:
 - **I know Go.** [[go-gotchas|What is different in Gno]].
 - **I know Solidity.** [[solidity-to-gno|From Solidity to Gno]].
 - **I found a tutorial or my AI wrote some Gno.** [[outdated-tutorials|Is it outdated?]] and the [[interrealm-cheat-sheet|interrealm v2 cheat sheet]].
-- **Something fails.** [[common-errors|Common errors and fixes]]: search for your error message. [[onyx-field-report|What actually broke on Onyx]] counts which ones hit builders most.
+- **Something fails.** Paste the error into the [error lookup](/r/nym-zhenyan030/lorekeeper:_errors), or read [[common-errors|Common errors and fixes]]. [[onyx-field-report|What actually broke on Onyx]] counts which ones hit builders most.
 
 ## Building a realm
 
 - [[storing-data|Storing data]] · [[render-patterns|Render patterns]] · [[gnoweb-tags|gnoweb Markdown guide]]
-- [[coins-and-banker|Receiving and sending GNOT]] · [[testing-realms|Testing realms]] · [[realm-security|Security checklist]]
-- [[after-deploy|Deployed. Now what?]] · [[testnet-to-mainnet|Moving to mainnet]]
+- [[coins-and-banker|Receiving and sending GNOT]] · [[tokens|Tokens: GRC20 and GRC721]] · [[testing-realms|Testing realms]] · [[realm-security|Security checklist]]
+- [[after-deploy|Deployed. Now what?]] · [[upgrading-realms|Upgrading to v2]] · [[testnet-to-mainnet|Moving to mainnet]]
 
 ## Reference
 
