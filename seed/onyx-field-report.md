@@ -1,6 +1,6 @@
 # What actually broke on Onyx
 
-On a Gno chain every package and every failed transaction is public. So this page does not guess what goes wrong for builders: it counts. The numbers come from the public Onyx indexer at block 1,793,771 (2026-12-12). They are counts only: no builder or realm is named here. To regenerate them, run `python3 scripts/onyx-field-report.py --lint DIR` from the [Lorekeeper repository](https://github.com/ZhenYan1214/Commonplace/blob/main/scripts/onyx-field-report.py).
+On a Gno chain every package and every failed transaction is public. So this page does not guess what goes wrong for builders: it counts. The numbers come from the public Onyx indexer at block 1,793,771 (2026-12-12). They are counts only: no builder or realm is named here. To regenerate them, run `python3 scripts/onyx-field-report.py --lint DIR` from the [Lorekeeper repository](https://github.com/ZhenYan1214/Lorekeeper/blob/main/scripts/onyx-field-report.py).
 
 ## Packages that were deployed and never went live
 
@@ -24,7 +24,7 @@ At least 19 of the 41 break a rule of [[ai-context]]. A package can break severa
 
 The other 22 have ordinary type errors. Some of them are deliberate test packages.
 
-`v, ok := tree.Get(k)` is the line the official gnomcp skill wrote in every failed task of the [Lorekeeper AI test](https://github.com/ZhenYan1214/Commonplace/tree/main/experiment). Here, the same line kept real packages off the chain.
+`v, ok := tree.Get(k)` is the line the official gnomcp skill wrote in every failed task of the [Lorekeeper AI test](https://github.com/ZhenYan1214/Lorekeeper/tree/main/experiment). Here, the same line kept real packages off the chain.
 
 These counts are a floor, not the size of the problem. Most compile errors are caught on the builder's machine and never reach the chain.
 
