@@ -45,6 +45,10 @@ You wrote `otherrealm.F(cur)`. Passing `cur` without `cross(...)` only works for
 
 You passed `cross` itself instead of calling it. Declare the caller with a `cur realm` parameter and write `cross(cur)`. That includes a test (`func TestX(cur realm, t *testing.T)`) and a `gnokey maketx run` script (`func main(cur realm)`).
 
+### `` `cur` is a contextual keyword: it may only be declared as the first parameter of a crossing function ``
+
+gno after v1.8.1 (its master branch today) reserves the name `cur`. Rename any variable or other parameter called `cur`, for example `best, cur := 0, 0`. Code on chain is not affected; this fails when you build or deploy with the newer gno.
+
 ### `invalid package name`
 
 A package name must match `^[a-z][a-z0-9_]+$`: at least two characters, starting with a lowercase letter, so `a` or `MyPkg` fail. All `.gno` files of a package must use the same name; `_test.gno` files may also use `<name>_test`.
@@ -121,7 +125,7 @@ Your `-max-deposit` is below what the call needs. Raise it, or leave it out: the
 
 ### `cannot directly modify readonly tainted object (use a method or crossing function)`
 
-Code in one realm wrote into an object that belongs to another realm, for example a field behind a pointer it exported: `other.Config.N = 7`. Another realm's state is read-only to you; assigning its global directly does not even compile (`cannot directly mutate ...`). Call a crossing function of that realm that makes the change. See [[interrealm-cheat-sheet]].
+Code in one realm wrote into an object that belongs to another realm, for example a field behind a pointer it exported: `other.Config.N = 7`. Another realm's state is read-only to you; assigning its global directly does not even compile (`cannot directly mutate ...`). A copy of a value you got from another realm is read-only too: copy its fields into a new value of your own type. Call a crossing function of that realm that makes the change. See [[interrealm-cheat-sheet]].
 
 ### `caller teller is confined to the token's own realm`
 
@@ -178,7 +182,11 @@ Onyx usernames need `nym-`, 5 to 13 lowercase letters and exactly 3 digits: `nym
 
 ### The package deployed but the page says it does not exist
 
-On Onyx a new package stays **inert** until the approver bot enables it; in our deploys that took under a minute. Check with `gnokey query vm/qpkgmeta_json -data <pkgpath> -remote <rpc>`. If you deployed a realm before the `/p/` package it imports was live, the approver cannot type-check it. Deploy the dependency and wait for `"status":"live"`. Then, as the creator, remove the stuck package with `gnokey maketx rejectpkg` and submit it again, or submit it to a new path.
+On Onyx a new package stays **inert** until the approver bot enables it; in our deploys that took under a minute. Check with `gnokey query vm/qpkgmeta_json -data <pkgpath> -remote <rpc>`, and see why it is not live at [gpas.onyx.testnets.gno.land](https://gpas.onyx.testnets.gno.land) (mainnet: [gpas.gno.land](https://gpas.gno.land)). If you deployed a realm before the `/p/` package it imports was live, the approver cannot type-check it. Deploy the dependency and wait for `"status":"live"`. Then, as the creator, remove the stuck package with `gnokey maketx rejectpkg` and submit it again, or submit it to a new path.
+
+### `it cannot be enabled as submitted: the chain needs ...ugnot to store its ... bytes, and its creator declared a max_deposit of ...ugnot`
+
+The approver's status page says this when `-max-deposit` on your `addpkg` is lower than the package's storage deposit, which is charged when the package is enabled. Nothing fixes the stored package: reject it with `gnokey maketx rejectpkg` and submit it again with a higher `-max-deposit`, or deploy to a new path. Size it with `-simulate only` (`STORAGE FEE`), plus room for what `init` stores.
 
 ### `g1... is not authorized to deploy packages to namespace` (it worked on gnodev)
 

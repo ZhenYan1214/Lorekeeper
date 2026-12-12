@@ -29,6 +29,20 @@ Still current, despite their age: `func Render(path string) string`, `gnokey mak
 
 The list of live networks is in [gnoland-networks.md](https://github.com/gnolang/gno/blob/master/docs/resources/gnoland-networks.md). `https://rpc.latest.testnets.gno.land:443` always points at the current testnet.
 
+## Official examples that are behind too
+
+Some official pages and package READMEs still show code that fails on gno v1.8.1, the version on Onyx and mainnet (checked with `gno lint` and `gno test`, 2026-12-12):
+
+| Where | What fails | Use instead |
+|---|---|---|
+| `p/nt/ownable/v0` and `authorizable` READMEs | `runtime.PreviousRealm()` from `chain/runtime`: `undefined` | `cur.Previous()`, or `unsafe.PreviousRealm()` from `chain/runtime/unsafe` |
+| `p/nt/treasury/v0` README | `banker.NewBanker(banker.BankerTypeRealmSend)`: `not enough arguments` | `banker.NewBanker(banker.BankerTypeRealmSend, cur)` |
+| docs: gno-testing, filetest example | `counter.Increment(cross)` | `func main(cur realm)` and `counter.Increment(cross(cur))` |
+| docs: gno-packages, avl example | `var tree *avl.Tree`: nil pointer panic on first use | `var tree = avl.NewTree()` |
+| docs: gno-testing | "imports resolve from your local installation" | `gno test` downloads imports from the chain: see [[testing-realms]] |
+| docs: users-and-teams, explore-with-gnoweb | "username namespaces not supported" | supported since `r/sys/namereg/v0` went live: see [[onyx-onboarding]] |
+| docs: getting-started | `gno fmt ./...` "rewrites" files | it only prints them; add `-w` |
+
 ## How to check quickly
 
 1. **Lint it.** Put the code in a folder with a `gnomod.toml`, add an empty `gnowork.toml` at the root, and run:

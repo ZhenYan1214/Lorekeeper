@@ -32,6 +32,8 @@ On the Onyx testnet, 985 addresses deployed packages, and **210 of those package
 
 AI models make the same mistakes, because they learned an older Gno: in my test, Claude Sonnet and Haiku passed **0 of 10** hidden tests on their own. Gno changes faster than any model is retrained, so the fix has to live somewhere that changes as fast as the chain, and that anyone who hits the error can correct. Lorekeeper is that place: a wiki stored in a Gno realm, written for people and for their agents.
 
+The gno.land core team names this builder in its onboarding plan ([gnolang/gno#6280](https://github.com/gnolang/gno/issues/6280)): Persona G, who builds through an AI assistant, needs "the assistant gets Gno right", and is stopped because "assistants confuse Gno and Go". The same table lists what stops three more: guesswork about gas (Persona A: every call on this wiki is measured), no migration guide (Persona B: [From Solidity to Gno](https://onyx.testnets.gno.land/r/nym-zhenyan030/lorekeeper:solidity-to-gno)) and no starter templates (Persona C: a quick start, a token, an escrow, an NFT and an upgrade, each compiled). And the core team's docs audit ([#5462](https://github.com/gnolang/gno/issues/5462)) found that no CI job tests a doc code example; here every example on every page is compiled and tested in CI, and once a week against gno's master branch, so a page is fixed before a release breaks it.
+
 <p align="center"><img src="docs/assets/how-it-works.png" alt="A builder hits an error, fixes the page in one transaction (Edit, Check, Flag or Claim), and every AI assistant reads the fix through ai-context/stable/raw or _llms" width="100%" /></p>
 
 ## Try it in 30 seconds

@@ -2,12 +2,20 @@ name: test
 
 # Every push checks the realms and the wiki pages against the Gno that runs
 # on mainnet (gnoland-1) and Onyx: gno v1.8.1.
+#
+# Once a week the drift job runs the same page checks against gno's master
+# branch, the next release. A failure there means a page will go stale when
+# the chains upgrade: fix the page before the release, not after.
 on:
   push:
   pull_request:
+  schedule:
+    - cron: "0 3 * * 1"
+  workflow_dispatch:
 
 jobs:
   test:
+    if: github.event_name != 'schedule'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -32,4 +40,24 @@ jobs:
         run: python3 scripts/check-seed.py
 
       - name: Compile and test every code example in the wiki pages
+        run: python3 scripts/check-code.py
+
+  drift:
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.25"
+
+      - name: Install gno from master
+        run: |
+          git clone --depth 1 https://github.com/gnolang/gno "$HOME/gno-src"
+          (cd "$HOME/gno-src" && git log -1 --format="gno master %h %cd")
+          (cd "$HOME/gno-src/gnovm" && go install ./cmd/gno)
+          echo "GNOROOT=$HOME/gno-src" >> "$GITHUB_ENV"
+
+      - name: Compile and test every code example in the wiki pages against master
         run: python3 scripts/check-code.py

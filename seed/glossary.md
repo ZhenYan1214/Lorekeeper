@@ -54,7 +54,7 @@ Short definitions of the words you meet in your first week of Gno, for gno v1.8.
 
 ## Tools
 
-**gno** — The language tool: `gno test`, `gno lint`, `gno fmt`, `gno mod init`. See [[testing-realms]].
+**gno** — The language tool: `gno test`, `gno lint`, `gno fmt` (prints the result; add `-w` to rewrite the files), `gno mod init`. See [[testing-realms]].
 
 **gnokey** — The command-line key manager and client: keys, queries, transactions. See [[gnokey-commands]].
 

@@ -24,6 +24,7 @@ Gnome Tavern's four criteria, each with where to see it. Every number below can 
 
 | What a judge looks for | Where to see it |
 |---|---|
+| A need the core team named | [gnolang/gno#6280](https://github.com/gnolang/gno/issues/6280), the onboarding plan: Persona G builds through an AI assistant and is stopped because "assistants confuse Gno and Go". The page agents read is the answer, and it took the test from 0 of 10 to 10 of 10. The docs audit [#5462](https://github.com/gnolang/gno/issues/5462) found no CI job tests a doc code example; here CI compiles every example on every page, weekly against master too |
 | Useful to someone today | Anyone asking an AI for Gno code: paste one link ([Try it in 30 seconds](../README.md#try-it-in-30-seconds)). The test shows the difference: 0 of 10 realms compiled without it, 10 of 10 passed with it |
 | Nothing to install | One link in any chat, or one `gno_render` call for agents that already use the gno.land team's gnomcp |
 | Easy to contribute | Edit in the browser with Adena; without a wallet, gnoweb shows the exact `gnokey` command. A reader with no time to fix a page can flag it in one click, with a reason |

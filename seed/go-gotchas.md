@@ -5,7 +5,7 @@ Gno looks like Go and mostly is Go, but a few things will surprise you. This pag
 | In Go you... | In Gno... |
 |---|---|
 | start goroutines, use channels and `select` | Not supported. Code runs in a single thread. |
-| write generics, call `min`, `max`, `clear` | Not supported: roughly Go 1.18 syntax without generics (`any` is allowed). |
+| write generics, call `min`, `max`, `clear` | Not supported: Gno follows the Go 1.17 spec, before generics (`any` is allowed). |
 | `import "fmt"` | Only in `_test.gno` files. Use `gno.land/p/nt/ufmt/v0` (`ufmt.Sprintf`) in realm code. |
 | use `reflect`, `unsafe`, `sync`, `encoding/json`, `os` | These packages do not exist in realm code (tests get a small `os` and `fmt`). |
 | call `sort.Slice` | Implement `sort.Interface` and call `sort.Sort`. |
@@ -16,6 +16,7 @@ Gno looks like Go and mostly is Go, but a few things will surprise you. This pag
 | return an `error` to abort | Returning an error keeps the state changes. `panic` rolls the transaction back. |
 | range over a map in random order | Maps iterate in insertion order, on every node. |
 | name a package anything | The name must match `^[a-z][a-z0-9_]+$`. |
+| name a variable `cur` | Fine on v1.8.1, but the next gno release reserves `cur` for the realm parameter: `` `cur` is a contextual keyword: it may only be declared as the first parameter of a crossing function ``. Pick another name now. |
 | `go get` a module | Import a package path that is deployed on chain, like `gno.land/p/nt/avl/v0`. |
 
 Full list of supported keywords, types and stdlib packages: [go-gno-compatibility.md](https://github.com/gnolang/gno/blob/master/docs/resources/go-gno-compatibility.md).
@@ -32,7 +33,7 @@ select statements are not permitted
 
 There is also no `sync` package, and no need for locks: transactions run one after another.
 
-## Go 1.18 syntax, minus generics and a few things
+## The Go 1.17 spec, minus a few things
 
 Generics fail (`name T not defined in fileset`), and so does `min(a, b)`: `built-in min requires go1.21 or later`. Dot imports fail with `dot imports not allowed in gno`. Predeclared names cannot be shadowed: `rune := rune('a')` compiles in Go but not in Gno. There are no complex numbers.
 

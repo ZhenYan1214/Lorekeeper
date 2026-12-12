@@ -23,7 +23,7 @@ mkdir counter && cd counter
 gno mod init gno.land/r/you123/counter
 ```
 
-The empty `gnowork.toml` marks the workspace root; `gno test ./...` refuses to run without it. `gno mod init` writes `counter/gnomod.toml`:
+The empty `gnowork.toml` marks the workspace root: run from a folder that holds several packages, `gno test ./...` refuses to start without it (`gnowork.toml file not found`). Inside one package folder, its `gnomod.toml` is enough. `gno mod init` writes `counter/gnomod.toml`:
 
 ```toml
 module = "gno.land/r/you123/counter"

@@ -64,11 +64,13 @@ submit() { # pkgpath dir
     return
   fi
   echo "=== Submitting $1"
-  # Mainnet's minimum gas price is 1ugnot per 1000 gas, as on Onyx.
+  # The fee is gas-wanted / 1000 ugnot at the current price (1ugnot per 1000 gas), plus
+  # a margin; it is charged in full. If the price has risen, the tx is refused before
+  # it runs and costs nothing: raise -gas-fee and run the script again.
   # -max-deposit caps the storage deposit this package may lock.
   gnokey maketx addpkg \
     -pkgpath "$1" -pkgdir "$2" \
-    -gas-fee 1000000ugnot -gas-wanted 300000000 -max-deposit 30000000ugnot \
+    -gas-fee 301000ugnot -gas-wanted 300000000 -max-deposit 30000000ugnot \
     -broadcast -chainid "$CHAIN" -remote "$REMOTE" \
     "$KEY"
 }
@@ -76,7 +78,11 @@ submit() { # pkgpath dir
 echo
 echo "About to deploy to MAINNET with real GNOT:"
 echo "  gno.land/r/$NS/lorekeeper and gno.land/p/$NS/linediff now, gno.land/r/$NS/tips once lorekeeper is live"
-echo "Mainnet paths are permanent. Each package costs up to 1 GNOT in fees plus its storage deposit."
+echo "Mainnet paths are permanent. Each package costs about 0.3 GNOT in fees plus its storage deposit,"
+echo "measured on a local chain: lorekeeper about 15.2 GNOT, linediff 2.3, tips 1.75."
+echo "The deposit is taken when the approver enables the package, not now: keep that much"
+echo "in this account until each package is live, or the approver cannot enable it."
+echo "Writing the core pages afterwards takes roughly 35-40 GNOT more."
 read -r -p "Type yes to continue: " ok
 [ "$ok" = yes ] || { echo "Stopped."; exit 1; }
 

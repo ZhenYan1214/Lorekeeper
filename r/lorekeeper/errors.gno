@@ -140,15 +140,15 @@ func renderErrors(q string) string {
 		return head + renderBody(sb.String())
 	}
 	stable := StableRev(errorsPage)
-	cur := len(p.Revs)
-	body, rev, reviewed := p.Current().Body, cur, false
+	latest := len(p.Revs)
+	body, rev, reviewed := p.Current().Body, latest, false
 	var hits []errorHit
 	if stable > 0 {
 		body, rev, reviewed = p.Revs[stable-1].Body, stable, true
 		hits = matchErrors(body, q)
 	}
-	if len(hits) == 0 && stable < cur {
-		body, rev, reviewed = p.Current().Body, cur, false
+	if len(hits) == 0 && stable < latest {
+		body, rev, reviewed = p.Current().Body, latest, false
 		hits = matchErrors(body, q)
 	}
 

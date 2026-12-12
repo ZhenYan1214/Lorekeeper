@@ -36,7 +36,7 @@ These parameters were identical on both chains:
 | CLA enforcement | disabled | render `gno.land/r/sys/cla` |
 | `maketx run` (MsgRun) | only listed addresses | `gnokey query params/vm:p:run_submitters -remote <rpc>` |
 
-The gas price moves with demand, so query it again before a big deploy. Package paths do not change: `gno.land/r/<namespace>/app` is written the same on both chains.
+The gas price moves with demand, so query it again before a big deploy. On mainnet the fee is real money and charged in full whatever gas was used, so set `-gas-fee` to gas-wanted / 1000 ugnot plus a little, not a round 1 GNOT. Package paths do not change: `gno.land/r/<namespace>/app` is written the same on both chains.
 
 ## What is different
 
@@ -50,7 +50,7 @@ The gas price moves with demand, so query it again before a big deploy. Package 
 - 95 realms were submitted: 15 went live, also within 2 hours; 80 were still waiting, for a median of 8 hours so far.
 - About 1.4 packages were enabled per hour, one at a time.
 
-So: deploy to mainnet days before you need it, not hours. Every package that imports another must wait for that one to go live first, so each import of your own adds a wait: copy a small helper package into the realm instead. Watch `vm/qpkgmeta_json`: a waiting package shows `"status":"inert"` and `"reason":"waiting for a package approver to enable it"`, and gnoweb shows "Not Yet Enabled". You cannot call it or write its state until it is live. Rerun the count with `scripts/approval-times.py` in this wiki's repository.
+So: deploy to mainnet days before you need it, not hours. Every package that imports another must wait for that one to go live first, so each import of your own adds a wait: copy a small helper package into the realm instead. The approver publishes each verdict at [gpas.gno.land](https://gpas.gno.land): packages that pass its automatic checks are enabled within the hour, and the rest show `in review queue`, waiting for a person; the checks themselves are not published. Watch `vm/qpkgmeta_json`: a waiting package shows `"status":"inert"` and `"reason":"waiting for a package approver to enable it"`, and gnoweb shows "Not Yet Enabled". You cannot call it or write its state until it is live. Rerun the count with `scripts/approval-times.py` in this wiki's repository.
 
 ## Switch checklist
 

@@ -57,11 +57,12 @@ func Edit(cur realm, id, body string) {
 	p.Body = body // a pointer: no need to Set it again
 }
 
-// Page returns page n (from 1) of posts, newest first.
-func Page(n int) []*Post {
-	var out []*Post
+// Page returns copies of page n (from 1), newest first. Never return the
+// stored *Post: a caller could change it through its methods (see realm-security).
+func Page(n int) []Post {
+	var out []Post
 	posts.ReverseIterateByOffset((n-1)*pageSize, pageSize, func(_ string, v any) bool {
-		out = append(out, v.(*Post))
+		out = append(out, *v.(*Post))
 		return false // false = keep going
 	})
 	return out

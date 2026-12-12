@@ -199,6 +199,9 @@ func init(cur realm) {
 
 // Mint mints the next card to the caller, for exactly mintFee ugnot sent with the call.
 func Mint(cur realm) string {
+	if !cur.Previous().IsUserCall() { // else a script could spend the fee first
+		panic("call Mint directly")
+	}
 	if unsafe.OriginSend().AmountOf("ugnot") != mintFee {
 		panic("send exactly 1000000ugnot")
 	}

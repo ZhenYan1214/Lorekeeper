@@ -17,10 +17,11 @@ These rules are not hypothetical. On Onyx, at least 19 deployed packages never w
 7. **To send coins**, make a banker with the realm token: `banker.NewBanker(banker.BankerTypeRealmSend, cur)`, then `b.SendCoins(cur.Address(), to, chain.Coins{{"ugnot", n}})`. For one balance, `banker.NewReadonlyBanker().GetCoin(addr, "ugnot")`, not `GetCoins(addr).AmountOf(...)`: anyone can send an address new denoms and make `GetCoins` cost more gas.
 8. **Block height** is `runtime.ChainHeight()` (`int64`). A package-level `var start = runtime.ChainHeight()` records the height at which the package went live: on Onyx and mainnet, when the approver enabled it, which is after your `addpkg`.
 9. **Events**: `chain.Emit("Name", "key1", value1, "key2", value2)`, all strings.
-10. **No goroutines, no generics (in any package), no `fmt` outside tests.** Use `strconv` or `gno.land/p/nt/ufmt/v0`. Maps iterate deterministically, in insertion order, but for a collection that grows use `avl.Tree`: a map write re-saves the whole map, while the tree loads only the nodes it touches and iterates in key order.
-11. **`Render(path string) string` returns Markdown** and runs as a free query with a gas cap: paginate, do not loop over everything users can add.
-12. **Write the owner as a constant, and fill it in yourself.** `owner = cur.Previous().Address()` inside `init` is the deployer on chain but the empty address under `gno test`, so no test can act as the owner. Never copy an address from an example: `g1jg8mtutu9khhfwc4nxmuhcpftf0pajdhfvsqf5` is gnodev's test1 key, and anyone can sign with it.
-13. **Tests**: `testing.SetRealm(testing.NewUserRealm(addr))` to act as a user, `testing.SetOriginSend(coins)`, `testing.SkipHeights(n)`, `uassert.AbortsContains(t, cur, "msg", fn)` from `gno.land/p/nt/uassert/v0`. Config is `gnomod.toml`, not `gno.mod`.
+10. **No goroutines, no generics (in any package), no `fmt` outside tests.** Use `strconv` or `gno.land/p/nt/ufmt/v0`. Maps iterate deterministically, in insertion order (the official docs still advise not to rely on that order in `Render` output), but for a collection that grows use `avl.Tree`: a map write re-saves the whole map, while the tree loads only the nodes it touches and iterates in key order.
+11. **Only `panic` rolls back.** Returning an `error` from a crossing function keeps every state change made before it: check first, then write, or panic.
+12. **`Render(path string) string` returns Markdown** and runs as a free query with a gas cap: paginate, do not loop over everything users can add.
+13. **Write the owner as a constant, and fill it in yourself.** `owner = cur.Previous().Address()` inside `init` is the deployer on chain but the empty address under `gno test`, so no test can act as the owner. ([effective-gno](https://github.com/gnolang/gno/blob/master/docs/resources/effective-gno.md) prefers capturing the deployer in `init`; if you do, give tests another way in, such as a `SetOwner` only the current owner may call.) Never copy an address from an example: `g1jg8mtutu9khhfwc4nxmuhcpftf0pajdhfvsqf5` is gnodev's test1 key, and anyone can sign with it.
+14. **Tests**: `testing.SetRealm(testing.NewUserRealm(addr))` to act as a user, `testing.SetOriginSend(coins)`, `testing.SkipHeights(n)`, `uassert.AbortsContains(t, cur, "msg", fn)` from `gno.land/p/nt/uassert/v0`. Config is `gnomod.toml`, not `gno.mod`.
 
 ## One realm that uses all of it
 
@@ -47,6 +48,9 @@ var (
 
 // Tip records the ugnot sent with this call.
 func Tip(cur realm) {
+	if !cur.Previous().IsUserCall() { // else a script could spend the coins first
+		panic("call Tip directly")
+	}
 	amt := unsafe.OriginSend().AmountOf("ugnot")
 	if amt <= 0 {
 		panic("send some ugnot")
@@ -86,7 +90,7 @@ Each rule, in the gno source at tag v1.8.1, so you can check it instead of trust
 7. [`func NewBanker(bt BankerType, rlm realm) Banker`](https://github.com/gnolang/gno/blob/v1.8.1/gnovm/stdlibs/chain/banker/banker.gno#L117)
 8. [`func ChainHeight() int64`](https://github.com/gnolang/gno/blob/v1.8.1/gnovm/stdlibs/chain/runtime/native.gno#L11)
 9. [`func Emit(typ string, attrs ...string)`](https://github.com/gnolang/gno/blob/v1.8.1/gnovm/stdlibs/chain/emit_event.gno#L18)
-13. [testing helpers](https://github.com/gnolang/gno/blob/v1.8.1/gnovm/tests/stdlibs/testing/context_testing.gno#L96) and [`AbortsContains`](https://github.com/gnolang/gno/blob/v1.8.1/examples/gno.land/p/nt/uassert/v0/uassert.gno#L126)
+14. [testing helpers](https://github.com/gnolang/gno/blob/v1.8.1/gnovm/tests/stdlibs/testing/context_testing.gno#L96) and [`AbortsContains`](https://github.com/gnolang/gno/blob/v1.8.1/examples/gno.land/p/nt/uassert/v0/uassert.gno#L126)
 
 ## Where to look next
 

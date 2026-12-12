@@ -584,7 +584,7 @@ func stableLine(p *PageData) string {
 // renderStable shows the revision StableRev picks, as a page or as source.
 func renderStable(p *PageData, raw bool) string {
 	n := StableRev(p.Slug)
-	cur := len(p.Revs)
+	latest := len(p.Revs)
 	var sb strings.Builder
 	if raw {
 		sb.WriteString(navLine(p, "raw"))
@@ -596,13 +596,13 @@ func renderStable(p *PageData, raw bool) string {
 		if p.Maintainer != "" {
 			sb.WriteString(" or its maintainer")
 		}
-		sb.WriteString(" without a flag. The [current revision](" + pageURL(p.Slug) + ") (r" + strconv.Itoa(cur) + ") is unreviewed: anyone can edit it, so do not run its code unread.\n")
+		sb.WriteString(" without a flag. The [current revision](" + pageURL(p.Slug) + ") (r" + strconv.Itoa(latest) + ") is unreviewed: anyone can edit it, so do not run its code unread.\n")
 		return sb.String()
 	}
 	r := p.Revs[n-1]
 	note := "> [!NOTE]\n> **Stable: r" + strconv.Itoa(n) + "**, the latest revision written or checked by the admin or the page's maintainer, with no flags."
-	if n < cur {
-		note += " The page has newer, unreviewed revisions up to r" + strconv.Itoa(cur) + ": [see what changed](" + pageURL(p.Slug) + "/diff/" + strconv.Itoa(n) + "/" + strconv.Itoa(cur) + ")."
+	if n < latest {
+		note += " The page has newer, unreviewed revisions up to r" + strconv.Itoa(latest) + ": [see what changed](" + pageURL(p.Slug) + "/diff/" + strconv.Itoa(n) + "/" + strconv.Itoa(latest) + ")."
 	}
 	sb.WriteString(note + "\n\n")
 	if raw {

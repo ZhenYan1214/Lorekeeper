@@ -41,7 +41,7 @@ Every `maketx` command ends with the key name. Common flags:
 | Flag | Meaning |
 |---|---|
 | `-gas-wanted 10000000` | gas limit |
-| `-gas-fee 1000000ugnot` | fee you pay; at least gas-wanted / 1000 ugnot at the current price |
+| `-gas-fee 1000000ugnot` | fee you pay; at least gas-wanted / 1000 ugnot at the current price. The whole fee is charged even if less gas was used, and paying more buys no priority: on mainnet, size it from `-simulate only` (the examples here round up for Onyx) |
 | `-chainid onyx-1` | must match the chain (default `dev`) |
 | `-remote $R` | node to use (default `127.0.0.1:26657`) |
 | `-broadcast` | sign, simulate and send; `true` by default in v1.8 |

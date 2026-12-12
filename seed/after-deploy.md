@@ -91,7 +91,7 @@ The type comes first, then key/value pairs, all strings. Where to see them:
 
 - In the `EVENTS:` line `gnokey maketx call` prints, next to the bank transfer and storage events.
 - In the transaction result over RPC: the `tx` endpoint (by hash) or `block_results?height=...` (under `deliver_tx`, `Events`). Each Gno event carries `type`, `pkg_path` and `attrs`.
-- The node has no event search or subscription: `tx_search` and `subscribe` are not available. To query history, run or use a [tx-indexer](https://github.com/gnolang/tx-indexer) (GraphQL). See [rpc-endpoints.md](https://github.com/gnolang/gno/blob/master/docs/resources/rpc-endpoints.md).
+- The node has no event search or subscription: `tx_search` and `subscribe` are not available. To query history, use a [tx-indexer](https://github.com/gnolang/tx-indexer) (GraphQL): the public ones are `https://indexer.gno.land/graphql/query` (mainnet) and `https://indexer.onyx.testnets.gno.land/graphql/query` (Onyx). This wiki's field report and its approval-time counts are read from them. See [rpc-endpoints.md](https://github.com/gnolang/gno/blob/master/docs/resources/rpc-endpoints.md).
 
 ## 6. Fixing a bug
 

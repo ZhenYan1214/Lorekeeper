@@ -25,7 +25,8 @@ How Solidity concepts map to Gno, with a tested token example. Checked against g
 | `block.number`, `block.timestamp` | `runtime.ChainHeight()`, `time.Now()` (block time) |
 | `OtherContract(addr).f()` | import its path, call `other.F(cross(cur), ...)` |
 | ERC20 / ERC721 | `gno.land/p/nt/grc20/v0` / `gno.land/p/nt/grc721/v0` |
-| `uint256` | no 256-bit integers; grc20 amounts are `int64` |
+| `uint256` | no native 256-bit type: use `gno.land/p/onbloc/uint256/v0` (live on mainnet); grc20 amounts are `int64` |
+| `keccak256(...)` | `crypto/keccak256`: `keccak256.Sum256(data)`. No `math/big` |
 | proxy / upgrade | none: code is immutable; deploy `.../v2` and migrate |
 
 ## Example: an ownable, payable token

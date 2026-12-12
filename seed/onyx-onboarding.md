@@ -63,7 +63,9 @@ gnokey query vm/qpkgmeta_json -data gno.land/r/nym-alice123/hello \
   -remote https://rpc.onyx.testnets.gno.land:443
 ```
 
-`"status":"live"` means it is active. `"inert"` means it is still waiting; if it stays inert for more than a few minutes, the approver probably refused it, so ask on the gno.land Discord. `"absent"` means nothing is at that path.
+`"status":"live"` means it is active. `"inert"` means it is still waiting. `"absent"` means nothing is at that path.
+
+**If it stays inert, look it up at [gpas.onyx.testnets.gno.land](https://gpas.onyx.testnets.gno.land)** (mainnet: [gpas.gno.land](https://gpas.gno.land)), the approver's own status page, by exact package path. It says `passed`, `in review queue`, or why it refused. Over 60 packages that never went live on Onyx, the reasons were: the code does not compile; `-max-deposit` is lower than the deposit the package needs (the deposit is charged when the package is enabled, so no retry with more gas helps: reject it with `gnokey maketx rejectpkg` and submit again with a higher `-max-deposit`); or the creator could not pay the deposit when the approver enabled it.
 
 Things to know:
 
@@ -93,8 +95,11 @@ A 60 KB realm locks at least 6 GNOT of storage deposit when you deploy it: the c
 `gnodev` runs a local chain and gnoweb that reload when you save:
 
 ```bash
-gnodev local -paths gno.land/r/nym-alice123/hello
+cd hello    # the folder with gnomod.toml
+gnodev .
 ```
+
+Run it from the package folder: started elsewhere, it cannot find the package (`package not found`).
 
 Open `http://127.0.0.1:8888`. Local transactions use chain ID `dev` and `-remote 127.0.0.1:26657`.
 
