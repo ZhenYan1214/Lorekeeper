@@ -17,7 +17,7 @@ How Solidity concepts map to Gno, with a tested token example. Checked against g
 | `tx.origin` | `unsafe.OriginCaller()` (package `chain/runtime/unsafe`); not for auth, see below |
 | `msg.value`, `payable` | `unsafe.OriginSend()`, guarded by `runtime.AssertOriginCall()` |
 | `address(this)` | `cur.Address()` |
-| `address(this).balance` | `banker.NewReadonlyBanker().GetCoins(cur.Address())` |
+| `address(this).balance` | `banker.NewReadonlyBanker().GetCoin(cur.Address(), "ugnot")` |
 | `payable(to).transfer(x)` | `banker.NewBanker(banker.BankerTypeRealmSend, cur).SendCoins(cur.Address(), to, coins)` |
 | `emit Event(a, b)` | `chain.Emit("Event", "key1", "value1", "key2", "value2")`: string pairs only |
 | `modifier onlyOwner` | `gno.land/p/nt/ownable/v0`: `owner.AssertOwnedBy(cur.Previous().Address())` |

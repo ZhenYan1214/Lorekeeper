@@ -8,8 +8,14 @@
 #   1. reads the key's address and builds a copy of the packages and seed pages
 #      for that namespace (scripts/build-mainnet.py -> dist/mainnet);
 #   2. runs every test on that copy;
-#   3. asks you to confirm, then deploys linediff, lorekeeper and tips, each
-#      once the one it imports is live. Packages already on chain are skipped.
+#   3. asks you to confirm, then submits lorekeeper (with linediff's code inside
+#      it, so it imports nothing of ours) and p/linediff, which do not depend
+#      on each other, and r/tips once lorekeeper is live.
+#
+# On mainnet a new package waits for an approver, often for hours, and realms
+# wait longest (scripts/approval-times.py measures it). So this script never
+# blocks on that: it submits what it can, prints where each package stands and
+# exits. Run it again later; it skips what is already submitted. Deploy early.
 # Mainnet GNOT is real: each package costs its gas fee plus a storage deposit
 # of 100ugnot per stored byte (refunded only if the bytes are freed).
 # Seeding the pages is a separate step; the script prints the command.
@@ -39,52 +45,62 @@ status() { # pkgpath -> live | inert | absent
     grep -o '"status":"[a-z]*"' | cut -d'"' -f4 || true
 }
 
-wait_live() { # pkgpath
-  for i in $(seq 1 30); do
-    s=$(status "$1")
-    if [ "$s" = "live" ]; then
-      echo "$1 is live."
-      return 0
-    fi
-    echo "  $1: ${s:-unknown}, waiting... ($i/30)"
-    sleep 10
-  done
-  echo "$1 is still not live after 5 minutes. Ask in #gnome-tavern-hackathon: https://discord.gg/gnoland" >&2
-  exit 1
+report() { # pkgpath -> prints its status; returns 0 if live
+  local s
+  s=$(status "$1")
+  case "$s" in
+    live) echo "  live:    $1"; return 0 ;;
+    inert) echo "  waiting: $1 (submitted, waiting for a package approver)" ;;
+    *) echo "  not on chain: $1" ;;
+  esac
+  return 1
 }
 
-deploy() { # pkgpath dir
-  echo
+submit() { # pkgpath dir
+  local s
   s=$(status "$1")
   if [ "$s" = "live" ] || [ "$s" = "inert" ]; then
     echo "=== $1 already submitted ($s), skipping"
-  else
-    echo "=== Deploying $1"
-    # Mainnet's minimum gas price is 1ugnot per 1000 gas, as on Onyx.
-    # -max-deposit caps the storage deposit this package may lock.
-    gnokey maketx addpkg \
-      -pkgpath "$1" -pkgdir "$2" \
-      -gas-fee 1000000ugnot -gas-wanted 300000000 -max-deposit 30000000ugnot \
-      -broadcast -chainid "$CHAIN" -remote "$REMOTE" \
-      "$KEY"
+    return
   fi
-  wait_live "$1"
+  echo "=== Submitting $1"
+  # Mainnet's minimum gas price is 1ugnot per 1000 gas, as on Onyx.
+  # -max-deposit caps the storage deposit this package may lock.
+  gnokey maketx addpkg \
+    -pkgpath "$1" -pkgdir "$2" \
+    -gas-fee 1000000ugnot -gas-wanted 300000000 -max-deposit 30000000ugnot \
+    -broadcast -chainid "$CHAIN" -remote "$REMOTE" \
+    "$KEY"
 }
 
 echo
 echo "About to deploy to MAINNET with real GNOT:"
-echo "  gno.land/p/$NS/linediff, gno.land/r/$NS/lorekeeper, gno.land/r/$NS/tips"
+echo "  gno.land/r/$NS/lorekeeper and gno.land/p/$NS/linediff now, gno.land/r/$NS/tips once lorekeeper is live"
 echo "Mainnet paths are permanent. Each package costs up to 1 GNOT in fees plus its storage deposit."
 read -r -p "Type yes to continue: " ok
 [ "$ok" = yes ] || { echo "Stopped."; exit 1; }
 
-deploy "gno.land/p/$NS/linediff" "$OUT/p/linediff"
-deploy "gno.land/r/$NS/lorekeeper" "$OUT/r/lorekeeper"
-deploy "gno.land/r/$NS/tips" "$OUT/r/tips"
+submit "gno.land/r/$NS/lorekeeper" "$OUT/r/lorekeeper"
+submit "gno.land/p/$NS/linediff" "$OUT/p/linediff"
+if [ "$(status "gno.land/r/$NS/lorekeeper")" = "live" ]; then
+  submit "gno.land/r/$NS/tips" "$OUT/r/tips"
+fi
 
 echo
-echo "Done: https://gno.land/r/$NS/lorekeeper"
-echo "      https://gno.land/r/$NS/tips"
+echo "Where each package stands:"
+live=0
+report "gno.land/r/$NS/lorekeeper" && live=1
+report "gno.land/p/$NS/linediff" || true
+report "gno.land/r/$NS/tips" || true
+if [ "$live" = 0 ]; then
+  echo
+  echo "The wiki is not live yet. Run this script again later: it submits r/tips"
+  echo "once lorekeeper is live, and then prints the commands to write the pages."
+  echo "Waiting more than a few hours? Ask in #gnome-tavern-hackathon: https://discord.gg/gnoland"
+  exit 0
+fi
+echo
+echo "The wiki is live: https://gno.land/r/$NS/lorekeeper"
 echo
 echo "Next, write the pages. The core set (about 65 KB of text, roughly 35-40 GNOT of deposit):"
 echo "  NS=$NS SEED_DIR=$OUT/seed bash scripts/seed.sh mainnet $KEY welcome ai-context common-errors onyx-field-report quick-start realm-security storing-data interrealm-cheat-sheet tokens upgrading-realms p.nt.avl.v0 r.$NS.lorekeeper"

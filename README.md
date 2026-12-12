@@ -161,7 +161,7 @@ python3 scripts/check-code.py                     # compile and test every code 
 bash scripts/seed.sh local                        # write the 30 seed pages to the local chain
 ```
 
-To deploy under your own namespace, change `NS` in `scripts/deploy-onyx.sh` and the module paths, then run it. For mainnet, `bash scripts/deploy-mainnet.sh <key>` builds a copy for your address (`scripts/build-mainnet.py`), runs every test on it, and deploys after you confirm. Afterwards, `python3 scripts/verify-onchain.py` (or `... local`) checks that every package file on chain is byte-identical to the repository, and that every seed page's current text equals its file in `seed/`. More in [run and deploy](docs/DETAILS.md#run-and-deploy).
+To deploy under your own namespace, change `NS` in `scripts/deploy-onyx.sh` and the module paths, then run it. For mainnet, `bash scripts/deploy-mainnet.sh <key>` builds a copy for your address (`scripts/build-mainnet.py`), runs every test on it, and deploys after you confirm. Mainnet approvals take hours (`scripts/approval-times.py`), so the script never waits on one: run it again to see what is live. Afterwards, `python3 scripts/verify-onchain.py` (or `... local`) checks that every package file on chain is byte-identical to the repository, and that every seed page's current text equals its file in `seed/`. More in [run and deploy](docs/DETAILS.md#run-and-deploy).
 
 > **Building a realm?** Show living docs inside it. `lorekeeper.Section("onyx-onboarding", "Network")` returns the latest text of one section, sanitized and safe to return from your `Render`; `lorekeeper.Doc("gno.land/r/you/app")` returns your realm's own docs page, and `lorekeeper.Status(...)` tells you if readers flagged it. Copy-paste examples and the full API: [for realm builders](docs/DETAILS.md#for-realm-builders).
 
@@ -174,7 +174,7 @@ To deploy under your own namespace, change `NS` in `scripts/deploy-onyx.sh` and 
 | [`r/tips`](r/tips) | Embed demo: "Gno tip of the block", read live from the wiki |
 | [`seed`](seed) | The 30 seed pages (23 guides, 7 package and realm docs), as Markdown |
 | [`experiment`](experiment) | The AI test, both rounds: specs, hidden tests, every answer, every compile, grading scripts |
-| [`scripts`](scripts) | `deploy-onyx.sh`, `deploy-mainnet.sh` and `build-mainnet.py` (a copy for your mainnet address), `seed.sh`, `check-seed.py` (page rules), `check-code.py` (every code example compiles and passes), `error-coverage.py` (the error lookup on every Onyx failure), `verify-onchain.py` (chain = repository), `onyx-field-report.py` (what failed on Onyx, from the public indexer), `moved.sh` (points old versions here) |
+| [`scripts`](scripts) | `deploy-onyx.sh`, `deploy-mainnet.sh` and `build-mainnet.py` (a copy for your mainnet address), `seed.sh`, `check-seed.py` (page rules), `check-code.py` (every code example compiles and passes), `error-coverage.py` (the error lookup on every Onyx failure), `approval-times.py` (how long new packages wait for an approver), `verify-onchain.py` (chain = repository), `onyx-field-report.py` (what failed on Onyx, from the public indexer), `moved.sh` (points old versions here) |
 | [`docs`](docs) | The full write-up, the judging map, and the README images (`node docs/assets/src/render.cjs` redraws them) |
 
 ## Documentation

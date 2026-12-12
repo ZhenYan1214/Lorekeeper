@@ -17,6 +17,13 @@ folder and rewrites them:
 
 Links to other Onyx pages (the faucet, the field report's data) are left alone:
 they are about Onyx. Run `gno test ./...` in the output folder before deploying.
+
+It also copies linediff's code into the lorekeeper realm (r/lorekeeper/linediff.gno,
+functions renamed Diff -> ldDiff and so on), so the realm imports no package of
+ours. On mainnet every new package waits for an approver, and realms wait
+longest (scripts/approval-times.py): one package to approve instead of two in a
+row. p/linediff is still built, to deploy on its own as a reusable package.
+Pass --separate-linediff to keep the import instead.
 """
 import pathlib
 import re
@@ -34,7 +41,43 @@ def rewrite(text, ns):
     return text.replace(OLD, ns)
 
 
+LD_FUNCS = ["Lines", "Diff", "DiffLines", "DiffLimit", "DiffLinesLimit", "ChangeStats",
+            "Stats", "Unified", "UnifiedGutter", "Markdown", "MarkdownGutter",
+            "longestRun", "render"]
+
+
+def inline_linediff(out, ns):
+    """Moves linediff into the lorekeeper realm as unexported ld* functions."""
+    src, dst = out / "p" / "linediff", out / "r" / "lorekeeper"
+    taken = re.compile(r"^(?:func|var|const|type) (\w+)", re.M)
+    have = set()
+    for f in dst.glob("*.gno"):
+        if f.name.endswith("_test.gno") and "package lorekeeper_test" in f.read_text(encoding="utf-8"):
+            continue
+        have |= set(taken.findall(f.read_text(encoding="utf-8")))
+    for name in ("linediff.gno", "linediff_test.gno"):
+        text = (src / name).read_text(encoding="utf-8").replace("package linediff", "package lorekeeper", 1)
+        for fn in LD_FUNCS:
+            text = re.sub(r"(?<![\w.])%s(?=\()" % fn, "ld" + fn[0].upper() + fn[1:], text)
+        clash = (set(taken.findall(text)) & have) - {"init"}
+        if clash:
+            sys.exit(f"inlining linediff: names already used in lorekeeper: {sorted(clash)}")
+        (dst / name).write_text(text, encoding="utf-8")
+    imp = re.compile(r'^\s*"gno\.land/p/%s/linediff"\n' % re.escape(ns), re.M)
+    for f in dst.glob("*.gno"):
+        if f.name.startswith("linediff"):
+            continue
+        text = f.read_text(encoding="utf-8")
+        new = imp.sub("", text)
+        new = re.sub(r"\blinediff\.(\w+)\(", lambda m: "ld" + m.group(1) + "(" if m.group(1) in LD_FUNCS else m.group(1) + "(", new)
+        new = re.sub(r"\blinediff\.(\w+)", r"\1", new)
+        if new != text:
+            f.write_text(new, encoding="utf-8")
+
+
 def main():
+    separate = "--separate-linediff" in sys.argv
+    sys.argv = [a for a in sys.argv if a != "--separate-linediff"]
     if len(sys.argv) < 2:
         print(__doc__.strip().split("\n\n")[0], file=sys.stderr)
         sys.exit(2)
@@ -55,6 +98,8 @@ def main():
             data = src.read_bytes().replace(b"\r", b"")
             dst.write_bytes(rewrite(data.decode("utf-8"), ns).encode("utf-8"))
             n += 1
+    if not separate:
+        inline_linediff(out, ns)
     (out / "gnowork.toml").write_bytes((ROOT / "gnowork.toml").read_bytes())
     left = [p for p in out.rglob("*") if p.is_file() and OLD in p.read_text(encoding="utf-8")]
     if left:

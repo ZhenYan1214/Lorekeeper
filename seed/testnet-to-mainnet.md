@@ -44,7 +44,13 @@ The gas price moves with demand, so query it again before a big deploy. Package 
 
 **Nothing carries over.** Mainnet and Onyx are separate chains with separate state. Your Onyx username, packages, realm data and balances do not exist on mainnet. A package you deployed only on Onyx shows `"status":"absent"` in mainnet's `vm/qpkgmeta_json`. You must register your name again, deploy every package again, and re-create any data your realm needs (seed it through your realm's functions or an `init()`).
 
-**Approvers.** Both chains store new packages as **inert** and enable them only after an approver sends `MsgEnablePackage`. The approver lists differ: `params/vm:p:pkg_approvers` returns 4 addresses on mainnet and 7 on Onyx. Onyx has an approver bot that usually enables a package within a minute. How fast mainnet approves, and what it checks, is not documented that we could find. Deploy, then watch `vm/qpkgmeta_json` until it says `live`.
+**Approvers.** Both chains store new packages as **inert** and enable them only after an approver sends `MsgEnablePackage`. The approver lists differ: `params/vm:p:pkg_approvers` returns 4 addresses on mainnet and 7 on Onyx. On Onyx most packages are enabled in the same minute. Mainnet is much slower, and what its approvers check is not documented. Counted from the mainnet indexer over the 29 hours to 2026-12-12 11:49 UTC:
+
+- 48 `/p/` packages were submitted: 27 went live, after a median of 1 hour; 21 were still waiting, for a median of 13.6 hours so far.
+- 95 realms were submitted: 15 went live, also within 2 hours; 80 were still waiting, for a median of 8 hours so far.
+- About 1.4 packages were enabled per hour, one at a time.
+
+So: deploy to mainnet days before you need it, not hours. Every package that imports another must wait for that one to go live first, so each import of your own adds a wait: copy a small helper package into the realm instead. Watch `vm/qpkgmeta_json`: a waiting package shows `"status":"inert"` and `"reason":"waiting for a package approver to enable it"`, and gnoweb shows "Not Yet Enabled". You cannot call it or write its state until it is live. Rerun the count with `scripts/approval-times.py` in this wiki's repository.
 
 ## Switch checklist
 

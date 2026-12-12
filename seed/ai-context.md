@@ -14,7 +14,7 @@ These rules are not hypothetical. On Onyx, at least 19 deployed packages never w
 4. **Library paths end in `/v0`.** `gno.land/p/nt/avl/v0`, `gno.land/p/nt/ufmt/v0`, `gno.land/p/nt/seqid/v0`. `gno.land/p/demo/avl` and `gno.land/p/nt/avl` (without `/v0`) do not exist on chain.
 5. **`avl.Tree.Get` returns one value.** `v := tree.Get(k)` is `nil` when the key is missing. `v, ok := tree.Get(k)` does not compile. Write `n, _ := tree.Get(k).(int64)` or test with `tree.Has(k)`.
 6. **Coins sent with a call** are `unsafe.OriginSend()` (`chain/runtime/unsafe`), a `chain.Coins`; read the amount with `.AmountOf("ugnot")`.
-7. **To send coins**, make a banker with the realm token: `banker.NewBanker(banker.BankerTypeRealmSend, cur)`, then `b.SendCoins(cur.Address(), to, chain.Coins{{"ugnot", n}})`. For balances, `banker.NewReadonlyBanker().GetCoins(addr)`.
+7. **To send coins**, make a banker with the realm token: `banker.NewBanker(banker.BankerTypeRealmSend, cur)`, then `b.SendCoins(cur.Address(), to, chain.Coins{{"ugnot", n}})`. For one balance, `banker.NewReadonlyBanker().GetCoin(addr, "ugnot")`, not `GetCoins(addr).AmountOf(...)`: anyone can send an address new denoms and make `GetCoins` cost more gas.
 8. **Block height** is `runtime.ChainHeight()` (`int64`). A package-level `var start = runtime.ChainHeight()` records the height at which the package went live: on Onyx and mainnet, when the approver enabled it, which is after your `addpkg`.
 9. **Events**: `chain.Emit("Name", "key1", value1, "key2", value2)`, all strings.
 10. **No goroutines, no generics (in any package), no `fmt` outside tests.** Use `strconv` or `gno.land/p/nt/ufmt/v0`. Maps iterate deterministically, in insertion order, but for a collection that grows use `avl.Tree`: a map write re-saves the whole map, while the tree loads only the nodes it touches and iterates in key order.
@@ -69,7 +69,7 @@ func Withdraw(cur realm) {
 	}
 	b := banker.NewBanker(banker.BankerTypeRealmSend, cur)
 	self := cur.Address()
-	bal := b.GetCoins(self).AmountOf("ugnot")
+	bal := b.GetCoin(self, "ugnot")
 	b.SendCoins(self, owner, chain.Coins{{"ugnot", bal}})
 }
 ```
@@ -95,4 +95,5 @@ Each rule, in the gno source at tag v1.8.1, so you can check it instead of trust
 - Go habits that break: [[go-gotchas]]
 - Storing data, rendering, testing: [[storing-data]], [[render-patterns]], [[testing-realms]]
 - Tokens and NFTs: [[tokens]]. A new version of a deployed realm: [[upgrading-realms]]
+- Reviewing a realm for security: the core team's checklist for AI agents, [gno-ai-contract-review.md](https://github.com/gnolang/gno/blob/master/docs/resources/gno-ai-contract-review.md), and [[realm-security]]
 - How to use a specific realm: its docs page, `r.<namespace>.<name>` (see the home page list)

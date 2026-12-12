@@ -105,7 +105,7 @@ The account had less than the transaction tried to take: the left number is the 
 
 ### `use NewReadonlyBanker for BankerTypeReadonly`
 
-`banker.NewBanker` only makes bankers that can send. To read a balance, use `banker.NewReadonlyBanker().GetCoins(addr)`. This compiles and only fails when the code runs, so a realm without tests ships it.
+`banker.NewBanker` only makes bankers that can send. To read a balance, use `banker.NewReadonlyBanker().GetCoin(addr, "ugnot")`. This compiles and only fails when the code runs, so a realm without tests ships it.
 
 ### `gas used (2001101) exceeds tx's gas wanted (1000000) during operation: WriteFlat; simulate with consensus maximum ...`
 

@@ -136,7 +136,7 @@ You cannot pay a realm in its deploy transaction on Onyx or mainnet: both use th
 | `BankerTypeRealmSend` | `banker.NewBanker(banker.BankerTypeRealmSend, cur)` | spend anything the realm holds. |
 | `BankerTypeRealmIssue` | `banker.NewBanker(banker.BankerTypeRealmIssue, cur)` | also issue and remove the realm's own coin denominations. |
 
-`NewBanker` takes the realm as its second argument and panics unless it is the live `cur`. A banker can only send **from** `cur.Address()`. Methods: `GetCoins`, `GetCoin`, `SendCoins`, `TotalCoin`, `IssueCoin`, `RemoveCoin`; they panic instead of returning errors. Source: [chain/banker/banker.gno](https://github.com/gnolang/gno/blob/master/gnovm/stdlibs/chain/banker/banker.gno).
+`NewBanker` takes the realm as its second argument and panics unless it is the live `cur`. A banker can only send **from** `cur.Address()`. Methods: `GetCoins`, `GetCoin`, `SendCoins`, `TotalCoin`, `IssueCoin`, `RemoveCoin`; they panic instead of returning errors. To check one balance use `GetCoin(addr, "ugnot")`: `GetCoins` reads every denom the address holds, and anyone can send it more, so its gas cost is not yours to bound. Source: [chain/banker/banker.gno](https://github.com/gnolang/gno/blob/master/gnovm/stdlibs/chain/banker/banker.gno).
 
 Never pass your `cur` to code you do not trust: with it, that code can create a `RealmSend` banker for your address and keep it forever.
 

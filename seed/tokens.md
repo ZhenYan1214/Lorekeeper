@@ -233,7 +233,7 @@ func Withdraw(cur realm) {
 		panic("only the owner")
 	}
 	b := banker.NewBanker(banker.BankerTypeRealmSend, cur)
-	bal := b.GetCoins(cur.Address()).AmountOf("ugnot")
+	bal := b.GetCoin(cur.Address(), "ugnot")
 	b.SendCoins(cur.Address(), owner, chain.Coins{{"ugnot", bal}})
 }
 

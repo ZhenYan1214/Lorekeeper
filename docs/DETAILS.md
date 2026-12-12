@@ -222,6 +222,8 @@ bash scripts/seed.sh local                        # write the 30 seed pages to t
 
 Deploying to Onyx under your own namespace: change `NS` in `scripts/deploy-onyx.sh` and the module paths, then run it. It submits `linediff`, waits until the approver has made it live, then submits the wiki, then `tips`. Packages already on chain are skipped.
 
+Deploying to mainnet: `bash scripts/deploy-mainnet.sh <key>`. It builds a copy for your address (`scripts/build-mainnet.py`), runs every test on it, and after you confirm submits the wiki and `linediff`. On mainnet the wait for an approver is the real constraint. Counted with `scripts/approval-times.py` over 29 hours to 2026-12-12: 15 of 95 new realms went live, each within 2 hours, and the other 80 were still waiting after a median of 8 hours. So the mainnet copy carries linediff's code inside the wiki realm (renamed to unexported `ld*` functions, with linediff's 12 tests), and the wiki needs one approval instead of two in a row. `p/linediff` is still submitted on its own, as the reusable package. The script never blocks on approval: it reports what is live and is safe to run again.
+
 After deploying and seeding, `python3 scripts/verify-onchain.py` (or `... local`) checks that every package file on chain is byte-identical to the repository, and that every seed page's current text equals its file in `seed/`.
 
 ## Assumptions and limitations
