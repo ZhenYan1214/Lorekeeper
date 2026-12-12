@@ -172,10 +172,13 @@ func TestRender(cur realm, t *testing.T) {
 	uassert.True(t, strings.Contains(home, "[Render Me]("+base+":render-me)"), home)
 	uassert.True(t, strings.Contains(home, "## Recent changes"), home)
 	// AI assistants are sent to one starting page, from the home page and the index.
-	uassert.True(t, strings.Contains(home, "("+base+":ai-context/raw)"), home)
+	uassert.True(t, strings.Contains(home, "("+base+":ai-context/stable/raw)"), home)
 	llms := lorekeeper.Render("_llms")
-	uassert.True(t, strings.Contains(llms, "**Start here:** [Gno for AI assistants]("+base+":ai-context/raw)"), llms)
+	uassert.True(t, strings.Contains(llms, "**Start here:** [Gno for AI assistants]("+base+":ai-context/stable/raw)"), llms)
 	uassert.True(t, strings.Contains(llms, "`gno_render` the path `gno.land/r/nym-zhenyan030/lorekeeper:<slug>/raw`"), llms)
+	// The home page sends builders to the field report; the index tells agents how to report a failure.
+	uassert.True(t, strings.Contains(home, "("+base+":onyx-field-report)"), home)
+	uassert.True(t, strings.Contains(llms, "sign these with `gno_call`"), llms)
 
 	page := lorekeeper.Render("render-me")
 	uassert.True(t, strings.Contains(page, "line 2"), page)

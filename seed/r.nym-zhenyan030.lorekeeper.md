@@ -12,7 +12,20 @@ A community knowledge base stored in one realm. gnoweb is both the reader and th
 - Document a realm: open `/r/nym-zhenyan030/lorekeeper:_new?path=gno.land/r/<namespace>/<name>`, or link it from any page with `[[gno.land/r/<namespace>/<name>]]`.
 - Own the namespace? Call `Claim(pkgpath)` to become the verified maintainer of its page. Only the maintainer and the admin can lock it.
 - Review: `Check(slug, note)` if the current revision is right, `Flag(slug, reason)` if it is outdated or wrong. The next edit starts with no reviews.
+- Agents: read `<slug>/stable/raw` before acting on a page. It serves the latest revision the admin or the page's maintainer wrote or checked, with no flags, so a stranger's fresh edit cannot steer an agent.
 - Embed: `lorekeeper.Page(slug)`, `lorekeeper.Section(slug, heading)`, `lorekeeper.Doc(pkgpath)`, `lorekeeper.Status(slug)`. All are plain read functions, no `cross` needed, and the text comes back with gnoweb form tags neutralized.
+
+Measured on a local gnodev chain (gno v1.8.1); the deposit is the storage the call adds, at 100 ugnot per byte. Use `-simulate only` for your own page sizes.
+
+| Function | Arguments | Send coins? | Who can call | Gas used | Storage deposit |
+|---|---|---|---|---|---|
+| `Edit` (new 1 KB page) | `slug, body, summary string` | no | anyone, unless the page is locked | 52M | ~1.5 GNOT |
+| `Edit` (one more line) | same | no | same | 55M | ~0.31 GNOT |
+| `Check` | `slug, note string` | no | anyone but the revision's author | 7.5M | ~0.32 GNOT |
+| `Flag` | `slug, reason string` (reason required) | no | anyone but the revision's author | 7.9M | ~0.24 GNOT |
+| `Revert` | `slug string, rev int` | no | anyone, unless locked | 51M | ~0.20 GNOT |
+| `Fork` | `slug, newSlug string` | no | anyone | 51M | ~1.9 GNOT |
+| `Claim` | `pkgpath string` | no | the owner of the namespace | 34M | ~1.0 GNOT |
 
 ## Gotchas
 

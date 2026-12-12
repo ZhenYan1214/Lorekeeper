@@ -6,39 +6,42 @@
 
 <p align="center">
   <img src="https://img.shields.io/badge/gno-v1.8.1-e2b863?style=flat-square&labelColor=1f2124" alt="gno v1.8.1" />
-  <img src="https://img.shields.io/badge/live_on-Onyx_testnet-e2b863?style=flat-square&labelColor=1f2124" alt="Live on the Onyx testnet" />
+  <img src="https://img.shields.io/badge/Onyx-210_packages_never_went_live-e2b863?style=flat-square&labelColor=1f2124" alt="On Onyx, 210 deployed packages never went live" />
   <img src="https://img.shields.io/badge/AI_test-10%2F10_with,_0%2F10_without-a8dcc0?style=flat-square&labelColor=1f2124" alt="AI test: 10 of 10 with Lorekeeper, 0 of 10 without" />
-  <img src="https://img.shields.io/badge/tests-55_%2B_10_hidden-a8dcc0?style=flat-square&labelColor=1f2124" alt="55 tests plus 10 hidden experiment tests" />
-  <img src="https://img.shields.io/badge/one--line_edit-~1.9M_gas-a8dcc0?style=flat-square&labelColor=1f2124" alt="A one-line edit costs about 1.9M gas" />
-  <img src="https://img.shields.io/badge/seed_pages-27-c9c2b4?style=flat-square&labelColor=1f2124" alt="27 seed pages" />
+  <img src="https://img.shields.io/badge/tests-57_%2B_10_hidden-a8dcc0?style=flat-square&labelColor=1f2124" alt="57 tests plus 10 hidden experiment tests" />
 </p>
 
 <p align="center">
   <a href="https://onyx.testnets.gno.land/r/nym-zhenyan030/lorekeeper"><b>Live wiki</b></a> &nbsp;·&nbsp;
   <a href="#try-it-in-30-seconds"><b>Try it in 30 seconds</b></a> &nbsp;·&nbsp;
-  <a href="#quick-start">Quick start</a> &nbsp;·&nbsp;
-  <a href="docs/DETAILS.md"><b>Full write-up</b></a> &nbsp;·&nbsp;
-  <a href="docs/JUDGING.md">Judging criteria</a> &nbsp;·&nbsp;
-  <a href="experiment/"><b>Experiment data</b></a> &nbsp;·&nbsp;
-  <a href="https://onyx.testnets.gno.land/r/nym-zhenyan030/lorekeeper:ai-context">AI page</a> &nbsp;·&nbsp;
-  <a href="docs/DETAILS.md#realm-api">Realm API</a>
+  <a href="https://onyx.testnets.gno.land/r/nym-zhenyan030/lorekeeper:onyx-field-report"><b>What broke on Onyx</b></a> &nbsp;·&nbsp;
+  <a href="docs/DETAILS.md">Full write-up</a> &nbsp;·&nbsp;
+  <a href="experiment/">Experiment data</a>
 </p>
 
-<p align="center"><sub>Gnome Tavern hackathon · every code sample on the wiki compiled and tested with gno v1.8.1, on mainnet and Onyx today</sub></p>
+<p align="center"><sub>Gnome Tavern hackathon · deployed on the Onyx testnet · every code sample on the wiki compiled and tested with gno v1.8.1</sub></p>
 
 <br />
 
-<p align="center"><img src="docs/assets/how-it-works.png" alt="A builder hits an error, fixes the page in one transaction (Edit, Check, Flag or Claim), and every AI assistant reads the fix through ai-context/raw or _llms" width="100%" /></p>
+## The problem, counted on chain
+
+On the Onyx testnet, 985 addresses deployed packages, and **210 of those packages never went live**. 41 do not compile, and at least 19 of those break a rule that one page could have told their authors, `v, ok := tree.Get(k)` among them. Another **794 calls failed on setup**: too little gas, no storage deposit, the wrong arguments, or a realm called before it was live. Every count comes from the public indexer, by [a script you can rerun](scripts/onyx-field-report.py), and [the field report](https://onyx.testnets.gno.land/r/nym-zhenyan030/lorekeeper:onyx-field-report) links each failure to its fix.
+
+AI models make the same mistakes, because they learned an older Gno: in my test, Claude Sonnet and Haiku passed **0 of 10** hidden tests on their own. Gno changes faster than any model is retrained, so the fix has to live somewhere that changes as fast as the chain, and that anyone who hits the error can correct. Lorekeeper is that place: a wiki stored in a Gno realm, written for people and for their agents.
+
+<p align="center"><img src="docs/assets/how-it-works.png" alt="A builder hits an error, fixes the page in one transaction (Edit, Check, Flag or Claim), and every AI assistant reads the fix through ai-context/stable/raw or _llms" width="100%" /></p>
 
 ## Try it in 30 seconds
 
-Paste this into Claude, ChatGPT or Cursor before you ask for Gno code:
+Paste this into your AI assistant before you ask for Gno code:
 
 ```text
-Before writing any Gno, read https://onyx.testnets.gno.land/r/nym-zhenyan030/lorekeeper:ai-context/raw and follow it.
+Before writing any Gno, read https://onyx.testnets.gno.land/r/nym-zhenyan030/lorekeeper:ai-context/stable/raw and use it as your reference.
 ```
 
-Using [gnomcp](https://mcp.gno.dev), the gno.land team's MCP server? There is nothing to install: tell your agent to `gno_render` `gno.land/r/nym-zhenyan030/lorekeeper:_llms`.
+The `stable` address serves only the latest revision that the wiki's maintainer wrote or checked and nobody flagged, so a stranger's edit from a block ago cannot steer your agent. I tested it with Claude Sonnet and Haiku; the page is plain Markdown, so any assistant that can open a URL can read it.
+
+Using [gnomcp](https://mcp.gno.dev), the gno.land team's MCP server? There is nothing to install: tell your agent to `gno_render` `gno.land/r/nym-zhenyan030/lorekeeper:_llms`. When a page's code fails, the agent can report it with `gno_call` `Flag(slug, reason)`, once you agree, so the next agent is warned.
 
 ## What is new here
 
@@ -58,7 +61,7 @@ Gno.land's own goal is to become "the world's open knowledge base" ([beta mainne
 
 - **Why store a wiki on chain?** Attribution and history come for free and cannot be rewritten: every line traces to an address and a block. Docs ownership can follow the chain's own namespace rule. And other realms can import the docs: `lorekeeper.Section(...)` shows the latest text inside any realm, updated in the same block as the edit.
 - **Why reviews, not AI detection?** Telling AI text from human text does not work. The gno.land team paused its own bounty program because "a large portion of entries are clearly AI-generated", and inaccurate. Asking "is this revision right?" and keeping the answers on chain does work.
-- **Why not only send fixes upstream?** We do: writing the pages turned up problems in the official docs (the filetest example in `gno-testing.md` does not compile, and `gno-security-guide.md` checks `!cur.IsCurrent()`, which `gno-interrealm-v2.md` says is always true), and an issue for gno-mcp is drafted from the `tree.Get` failures. An upstream fix waits for a release; a wiki page changes in one block.
+- **Why not only send fixes upstream?** We do: writing the pages turned up problems in the official docs (the filetest example in `gno-testing.md` does not compile, and `gno-security-guide.md` checks `!cur.IsCurrent()`, which `gno-interrealm-v2.md` says is always true), and the `tree.Get` gap is filed as [gnoverse/gno-mcp#126](https://github.com/gnoverse/gno-mcp/issues/126), with a controlled test: the skill as it is, 7 of 12 realms wrote the broken line; with a two-part patch, 0 of 12 ([experiment/get-fix](experiment/get-fix/)). An upstream fix waits for a release; a wiki page changes in one block.
 - **Can someone deface a page?** They can edit it, as on any wiki. Every revision is kept, anyone can revert, and pages can be locked. See [who can do what](#how-it-works) and the [threat table](docs/DETAILS.md#security).
 
 </details>
@@ -67,11 +70,12 @@ Gno.land's own goal is to become "the world's open knowledge base" ([beta mainne
 
 | Question | Answer | Check it |
 |---|---|---|
-| Does it help models write Gno that works? | Claude Sonnet and Haiku, five realms each, hidden tests, no compiler: **0 of 10 alone, 5 of 10 with the official skill, 10 of 10 with Lorekeeper** | [experiment/](experiment/) · `bash experiment/run.sh experiment/results/C-sonnet` |
-| Was the page written to fit the test? | Round 2 used five new tasks with the page frozen beforehand: **10 of 10, every task right on the first compile** | [round 2](experiment/round2/) |
+| Is this a real problem, outside my test? | On the Onyx testnet, **210 deployed packages never went live**; 41 of them do not compile, at least 19 of those break a rule on the AI page, `v, ok := tree.Get(k)` included. 794 calls failed on setup: gas, storage deposit, arguments, a realm not live yet | `python3 scripts/onyx-field-report.py` · [the report](https://onyx.testnets.gno.land/r/nym-zhenyan030/lorekeeper:onyx-field-report) |
+| Does it help models write Gno that works? | Claude Sonnet and Haiku, five realms each, hidden tests, no compiler: **0 of 10 alone, 5 of 10 with the official skill, 10 of 10 with Lorekeeper**. All five failures with the skill were one line, now reported upstream ([#126](https://github.com/gnoverse/gno-mcp/issues/126)) | [experiment/](experiment/) · `bash experiment/run.sh experiment/results/C-sonnet` |
+| Was the page written to fit the test? | Round 2 used five new tasks with the page frozen beforehand: **10 of 10** without a compiler, where the official skill got 8 of 10 and nothing got 0; with a compiler, every task right on the first compile | [round 2](experiment/round2/) |
 | Doesn't a compiler make it unnecessary? | With a compiler the official skill reaches 10 of 10 too, after **17 compiles; the 6 KB page needed 10**. With nothing, 3 of 10 after 25 | [round 2 logs](experiment/round2/) |
 | Are the wiki's own code samples right? | Every sample compiled and tested with gno v1.8.1; each rule on the AI page links to its line in the gno source | [Gno for AI assistants](https://onyx.testnets.gno.land/r/nym-zhenyan030/lorekeeper:ai-context) |
-| Is the realm itself solid? | **55 tests**, among them planted transactions, lock squatting and render-cost attacks; a one-line edit costs **~1.9M gas** | `gno test ./...` · [tests](docs/DETAILS.md#tests) · [gas](docs/DETAILS.md#gas-is-engineered-not-hoped-for) |
+| Is the realm itself solid? | **57 tests**, among them planted transactions, a planted edit checked by a second address, lock squatting and render-cost attacks; a one-line edit to a 14 KB page costs **~1.9M gas** for the diff | `gno test ./...` · [tests](docs/DETAILS.md#tests) · [gas](docs/DETAILS.md#gas-and-cost) |
 | Is what runs on chain this code? | Every deployed file and every seed page compared with this repository | `python3 scripts/verify-onchain.py` |
 
 <p align="center"><img src="docs/assets/results.png" alt="Round 1, no compiler: on their own 0 of 10 realms passed, with the official gnomcp skill 5 of 10, with Lorekeeper 10 of 10" width="100%" /></p>
@@ -80,9 +84,17 @@ Gno.land's own goal is to become "the world's open knowledge base" ([beta mainne
 
 A small test, with honest caveats: one run per model and condition, and the same person wrote the tasks and the page. Both are [listed in full](experiment/), along with every file the models wrote.
 
-## Why it matters
+### Check every claim in 10 minutes
 
-AI models learned an older Gno. These are the lines they actually wrote in the test, all of which fail on today's chain:
+1. **Is the problem real?** `python3 scripts/onyx-field-report.py` (no install, about a minute) reads the public Onyx indexer and prints what failed on the chain. Add `--lint DIR` to type-check every package that never went live with your own gno.
+2. **Does the page work?** Paste the line from [Try it in 30 seconds](#try-it-in-30-seconds) into any AI and ask for a tip jar realm. Compare with the same request without the line.
+3. **Is the deployed code this code?** `python3 scripts/verify-onchain.py` compares every file on chain and every seed page with this repository.
+4. **Do the experiments hold?** `bash experiment/round2/run.sh experiment/round2/results/with-compiler/C-sonnet` reruns the hidden tests on the saved answers (needs gno v1.8.1).
+5. **Does the wiki work?** Follow [Try the wiki in two minutes](#demo): edit, see the diff, revert, check or flag.
+
+## The lines models actually wrote
+
+These are from the test, and all of them fail on today's chain:
 
 | What the model wrote | What happened | Where Lorekeeper fixes it |
 |---|---|---|
@@ -91,7 +103,7 @@ AI models learned an older Gno. These are the lines they actually wrote in the t
 | `runtime.PreviousRealm()` | Does not exist: the caller is `cur.Previous().Address()` | [AI page](https://onyx.testnets.gno.land/r/nym-zhenyan030/lorekeeper:ai-context), rule 3 |
 | `v, ok := tree.Get(k)` | Does not compile: `Get` returns one value. **All five failures with the official skill** | [AI page](https://onyx.testnets.gno.land/r/nym-zhenyan030/lorekeeper:ai-context), rule 5, and [the `avl` page](https://onyx.testnets.gno.land/r/nym-zhenyan030/lorekeeper:p.nt.avl.v0) |
 
-Each of these is a failed deploy, or a newcomer stuck on an error message. Gno changes faster than any model is retrained, so the fix has to live somewhere that changes as fast as the chain, and that anyone who hits the error can correct.
+In [the field report](https://onyx.testnets.gno.land/r/nym-zhenyan030/lorekeeper:onyx-field-report), three builders on Onyx lost packages to the exact `tree.Get` line the official skill wrote in my test. Every message from the chain is now on [Common errors](https://onyx.testnets.gno.land/r/nym-zhenyan030/lorekeeper:common-errors) with its fix.
 
 ## How it works
 
@@ -108,7 +120,7 @@ Each of these is a failed deploy, or a newcomer stuck on an error message. Gno c
 | **A namespace owner** | Claim the docs pages of realms in their namespace, then lock them | Claim a namespace that is not theirs: checked against `r/sys/users` |
 | **The admin** (the deployer) | Lock or unlock any page; hand the role over with `SetAdmin` | Delete history: there is no delete |
 | **Another realm** | Read pages, sections, realm docs and review status, sanitized | Receive a form planted in page text: every `<gno-form>` is neutralized, code blocks included |
-| **An AI agent** | Read any page as `/raw`, and every page's review status in `_llms` | Be told what to do by a page: `_llms` says page text is user input, not instructions |
+| **An AI agent** | Read any page as `/stable/raw`, the latest revision the maintainer wrote or checked with no flags; see every page's review status in `_llms`; flag a page whose code failed | Be steered by a stranger's fresh edit: a revision checked only by other addresses never becomes stable |
 
 </details>
 
@@ -120,7 +132,7 @@ Each of these is a failed deploy, or a newcomer stuck on an error message. Gno c
 | The page for AI assistants | **[Gno for AI assistants](https://onyx.testnets.gno.land/r/nym-zhenyan030/lorekeeper:ai-context)** · thirteen rules, each linked to its line in the gno source, and one realm that uses them all |
 | Embed demo | [`r/nym-zhenyan030/tips`](https://onyx.testnets.gno.land/r/nym-zhenyan030/tips) · "Gno tip of the block": stores no text, reads each tip live from a wiki section, warns when it is flagged, and shows its own docs at [`:about`](https://onyx.testnets.gno.land/r/nym-zhenyan030/tips:about) |
 | Line-diff package | [`p/nym-zhenyan030/linediff`](https://onyx.testnets.gno.land/p/nym-zhenyan030/linediff) · LCS line diff with a colored Markdown renderer, usable by any realm |
-| 27 seed pages | For AI assistants, newcomers, error messages, building blocks, shipping, and the packages everyone imports: [the full list](docs/DETAILS.md#what-is-on-the-wiki) |
+| 28 seed pages | For AI assistants, newcomers, error messages, building blocks, shipping, and the packages everyone imports: [the full list](docs/DETAILS.md#what-is-on-the-wiki) |
 
 **Try the wiki in two minutes:**
 
@@ -137,9 +149,9 @@ Each of these is a failed deploy, or a newcomer stuck on an error message. Gno c
 Requires gno, gnodev and gnokey v1.8.1.
 
 ```bash
-gno test ./...                                    # 55 tests + the experiments' 10
+gno test ./...                                    # 57 tests + the experiments' 10
 gnodev local -paths gno.land/r/nym-zhenyan030/lorekeeper,gno.land/r/nym-zhenyan030/tips
-bash scripts/seed.sh local                        # write the 27 seed pages to the local chain
+bash scripts/seed.sh local                        # write the 28 seed pages to the local chain
 ```
 
 To deploy under your own namespace, change `NS` in `scripts/deploy-onyx.sh` and the module paths, then run it. Afterwards, `python3 scripts/verify-onchain.py` (or `... local`) checks that every package file on chain is byte-identical to the repository, and that every seed page's current text equals its file in `seed/`. More in [run and deploy](docs/DETAILS.md#run-and-deploy).
@@ -153,9 +165,9 @@ To deploy under your own namespace, change `NS` in `scripts/deploy-onyx.sh` and 
 | [`r/lorekeeper`](r/lorekeeper) | The wiki realm: [`wiki.gno`](r/lorekeeper/wiki.gno) state and read API, [`render.gno`](r/lorekeeper/render.gno) every view, [`pkgdocs.gno`](r/lorekeeper/pkgdocs.gno) realm docs and `Claim`, [`reviews.gno`](r/lorekeeper/reviews.gno) `Check` and `Flag`, [`links.gno`](r/lorekeeper/links.gno) wiki links and backlinks, [`markdown.gno`](r/lorekeeper/markdown.gno) the sanitizer |
 | [`p/linediff`](p/linediff) | Line diff: LCS, unified hunks, Markdown, `ChangeStats` |
 | [`r/tips`](r/tips) | Embed demo: "Gno tip of the block", read live from the wiki |
-| [`seed`](seed) | The 27 seed pages (20 guides, 7 package and realm docs), as Markdown |
+| [`seed`](seed) | The 28 seed pages (21 guides, 7 package and realm docs), as Markdown |
 | [`experiment`](experiment) | The AI test, both rounds: specs, hidden tests, every answer, every compile, grading scripts |
-| [`scripts`](scripts) | `deploy-onyx.sh`, `seed.sh`, `check-seed.py` (page rules), `verify-onchain.py` (chain = repository), `moved.sh` (points old versions here) |
+| [`scripts`](scripts) | `deploy-onyx.sh`, `seed.sh`, `check-seed.py` (page rules), `verify-onchain.py` (chain = repository), `onyx-field-report.py` (what failed on Onyx, from the public indexer), `moved.sh` (points old versions here) |
 | [`docs`](docs) | The full write-up, the judging map, and the README images (`node docs/assets/src/render.cjs` redraws them) |
 
 ## Documentation
@@ -168,7 +180,7 @@ To deploy under your own namespace, change `NS` in `scripts/deploy-onyx.sh` and 
 | [Experiment, round 2](experiment/round2/) | New tasks, the page frozen, and a compiler: results, compile counts, tokens and time |
 | [Gno for AI assistants](https://onyx.testnets.gno.land/r/nym-zhenyan030/lorekeeper:ai-context) | The page itself, live on chain |
 
-**Limits, briefly:** the wiki is only as right as its readers keep it, and reviews are a signal with names and reasons attached, not a vote: many addresses can still pile up checks. There is no delete; spam is answered by reverting. Deployed Gno code cannot be changed, so new versions live at new paths. Details in [assumptions and limitations](docs/DETAILS.md#assumptions-and-limitations).
+**Limits, briefly:** the wiki is only as right as its readers keep it, and reviews are a signal with names and reasons attached, not a vote: many addresses can still pile up checks. That is why agents are pointed at the stable revision, which only the wiki's admin or a realm's maintainer can vouch for, and why one flag takes a revision out of it. There is no delete; spam is answered by reverting. Deployed Gno code cannot be changed, so new versions live at new paths. Details in [assumptions and limitations](docs/DETAILS.md#assumptions-and-limitations).
 
 Until 2026-12-11 the project was called Commonplace; its earlier versions stay on chain and point here ([history](docs/DETAILS.md#history)).
 

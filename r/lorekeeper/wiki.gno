@@ -1,4 +1,4 @@
-// Package wiki is Lorekeeper: a community wiki that lives in a realm.
+// Package lorekeeper is a community wiki that lives in a realm.
 //
 // gnoweb renders it straight from Render(), so reading and editing need no
 // separate frontend. Every edit is a transaction that appends a revision, so

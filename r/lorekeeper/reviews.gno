@@ -134,3 +134,50 @@ func Flagged(max int) []string {
 	})
 	return out
 }
+
+// stableScan bounds how many revisions StableRev looks back through, so a
+// page with a long unreviewed tail cannot push a Render past its gas cap.
+const stableScan = 50
+
+// trustedReviewer reports whether addr can vouch for a revision of p: the
+// admin, or the namespace owner who claimed a package docs page.
+func trustedReviewer(p *PageData, addr address) bool {
+	return addr == admin || (p.Maintainer != "" && addr == p.Maintainer)
+}
+
+// vouched reports whether r was written or checked by a trusted reviewer of
+// p, and no reader has flagged it.
+func vouched(p *PageData, r *Revision) bool {
+	if _, flags := countReviews(r); flags > 0 {
+		return false
+	}
+	if trustedReviewer(p, r.Author) {
+		return true
+	}
+	for _, rv := range r.Reviews {
+		if !rv.Flag && trustedReviewer(p, rv.Author) {
+			return true
+		}
+	}
+	return false
+}
+
+// StableRev returns the latest revision of slug that the admin or the page's
+// maintainer wrote or checked and that no reader has flagged, or 0 if there
+// is none among the last 50 revisions.
+//
+// Anyone can edit a page, so its current revision may be an edit no trusted
+// reader has seen yet. An agent that acts on a page, for example by running
+// its code, should read <slug>/stable/raw: that is this revision.
+func StableRev(slug string) int {
+	p := getPage(slug)
+	if p == nil {
+		return 0
+	}
+	for n := len(p.Revs); n >= 1 && n > len(p.Revs)-stableScan; n-- {
+		if vouched(p, p.Revs[n-1]) {
+			return n
+		}
+	}
+	return 0
+}

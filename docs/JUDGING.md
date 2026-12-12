@@ -6,7 +6,7 @@
 
 Gnome Tavern's four criteria, each with where to see it. Every number below can be re-run from this repository.
 
-**The three numbers:** with Lorekeeper, AI models passed **10 of 10** hidden tests where they passed **0 of 10** alone · **55 tests** plus 10 hidden experiment tests · a one-line edit to a 14 KB page costs **~1.9M gas**.
+**The three numbers:** on the Onyx testnet, **210 deployed packages never went live**, 41 of them because they do not compile · with Lorekeeper, AI models passed **10 of 10** hidden tests where they passed **0 of 10** alone · **57 tests** plus 10 hidden experiment tests.
 
 ## 1. Technical quality
 
@@ -15,9 +15,9 @@ Gnome Tavern's four criteria, each with where to see it. Every number below can 
 | A real on-chain application, not a database with a chain attached | One realm serves every view through `Render()`: pages, edit forms, history, line diffs, reverts, forks, backlinks, realm docs, reviews and the AI index. No frontend, server or indexer ([architecture](DETAILS.md#architecture)) |
 | Uses Gno as it is today | Interrealm v2 throughout: every transaction is a crossing function and the author is `cur.Previous().Address()`, never the origin caller. Claims are checked against `r/sys/users`, the same rule the chain uses for deployments |
 | A reusable package | [`p/nym-zhenyan030/linediff`](https://onyx.testnets.gno.land/p/nym-zhenyan030/linediff): an LCS line diff in pure Gno with a colored Markdown renderer ([usage](DETAILS.md#use-the-diff-package)) |
-| Gas awareness | Six design choices, each measured with `gno test` and on Onyx ([gas table](DETAILS.md#gas-is-engineered-not-hoped-for)); the worst-case diff page stays under the node's 3B query cap |
-| Security | Planted-transaction defense on every line, sanitized embed API, escaped user text, anti-squatting locks, self-review refused ([threat table](DETAILS.md#security)) |
-| Tests | 55 tests, including attacks, plus the 10 hidden experiment tests: `gno test ./...` ([what they cover](DETAILS.md#tests)) |
+| Gas awareness | Six design choices, each measured with `gno test` and on Onyx ([gas table](DETAILS.md#gas-and-cost)), and the gas and storage deposit of every call measured on gnodev; the worst-case diff page stays under the node's 3B query cap |
+| Security | Planted-transaction defense on every line, sanitized embed API, escaped user text, anti-squatting locks, self-review refused, and a stable revision for agents that only the admin or a realm's maintainer can vouch for, so a planted edit cannot steer an agent ([threat table](DETAILS.md#security)) |
+| Tests | 57 tests, including attacks, plus the 10 hidden experiment tests: `gno test ./...` ([what they cover](DETAILS.md#tests)) |
 | What is on chain is what is here | `python3 scripts/verify-onchain.py` compares every deployed file and every seed page with the repository |
 
 ## 2. User appeal
@@ -27,8 +27,9 @@ Gnome Tavern's four criteria, each with where to see it. Every number below can 
 | Useful to someone today | Anyone asking an AI for Gno code: paste one link ([Try it in 30 seconds](../README.md#try-it-in-30-seconds)). The test shows the difference: 0 of 10 realms compiled without it, 10 of 10 passed with it |
 | Nothing to install | One link in any chat, or one `gno_render` call for agents that already use the gno.land team's gnomcp |
 | Easy to contribute | Edit in the browser with Adena; without a wallet, gnoweb shows the exact `gnokey` command. A reader with no time to fix a page can flag it in one click, with a reason |
-| Something for every builder | Every realm gets a docs page at a predictable address, `r.<namespace>.<name>`, which its author can claim and embed in the realm itself |
-| Content people need now | 27 seed pages built from the gaps in the core team's own docs audit ([gnolang/gno#5462](https://github.com/gnolang/gno/issues/5462)), each code sample compiled and tested with gno v1.8.1 ([the list](DETAILS.md#what-is-on-the-wiki)) |
+| Something for every builder | Every realm gets a docs page at a predictable address, `r.<namespace>.<name>`, which its author can claim and embed in the realm itself. The template asks for what failed calls on Onyx most often got wrong: arguments, coins, who may call, gas and storage deposit |
+| A real problem, counted | [What actually broke on Onyx](https://onyx.testnets.gno.land/r/nym-zhenyan030/lorekeeper:onyx-field-report): every failed deploy and call on the chain, counted by [a script](../scripts/onyx-field-report.py) anyone can rerun, each linked to its fix |
+| Content people need now | 28 seed pages built from the gaps in the core team's own docs audit ([gnolang/gno#5462](https://github.com/gnolang/gno/issues/5462)), each code sample compiled and tested with gno v1.8.1 ([the list](DETAILS.md#what-is-on-the-wiki)) |
 
 ## 3. Creativity
 

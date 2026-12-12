@@ -89,6 +89,8 @@ func TestClaimRequiresNamespaceOwner(cur realm, t *testing.T) {
 	uassert.True(t, strings.Contains(missing, "Nobody has documented"), missing)
 	uassert.True(t, strings.Contains(missing, "func=Claim"), missing)
 	uassert.True(t, strings.Contains(lorekeeper.Render("_new?path="+path), "## What it does"))
+	// The template asks for what failed calls on Onyx most often got wrong.
+	uassert.True(t, strings.Contains(lorekeeper.Render("_new?path="+path), "| Function | Arguments | Send coins? | Who can call | Gas wanted | Storage deposit |"))
 
 	testing.SetRealm(testing.NewUserRealm(stranger))
 	uassert.AbortsContains(t, cur, "only the owner of the namespace", func() {
@@ -109,6 +111,7 @@ func TestClaimRequiresNamespaceOwner(cur realm, t *testing.T) {
 	uassert.Equal(t, owner, lorekeeper.Maintainer(slug))
 	uassert.True(t, strings.Contains(lorekeeper.Page(slug), "**Package:** `"+path+"`"))
 	uassert.True(t, strings.Contains(lorekeeper.Page(slug), "## What it does"))
+	uassert.True(t, strings.Contains(lorekeeper.Page(slug), "[[onyx-field-report]]") || strings.Contains(lorekeeper.Page(slug), "onyx-field-report"))
 	uassert.Equal(t, "app", lorekeeper.Title(slug))
 	uassert.AbortsContains(t, cur, "already maintain", func() {
 		lorekeeper.Claim(cross(cur), path)

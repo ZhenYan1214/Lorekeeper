@@ -75,6 +75,14 @@ func Save(cur realm) {
 gnokey query vm/qeval -data 'gno.land/r/you123/app.Page("home")' -remote <rpc>
 ```
 
+### `recovered: unexpected node with location gno.land/r/you123/app:0:0`
+
+You called a realm that is not live. It is still inert, waiting for the approver, or it was refused. On Onyx, nearly every call that failed with this message was sent before the realm was enabled. Check `gnokey query vm/qpkgmeta_json -data gno.land/r/you123/app -remote <rpc>` and call again once it says `"live"`. See [[onyx-onboarding]].
+
+### `recovered: name JoinDuel not declared`
+
+The realm at that path has no function with that name. Check the spelling and case of `-func`, and that you are calling the version you think: `app/v2` is a different realm from `app`.
+
 ### `wrong number of arguments in call to Edit: want 4 got 3`
 
 The count includes the hidden `cur realm` parameter, so `want 4` means three `-args` flags. Pass one `-args` per parameter, in order.
@@ -86,6 +94,18 @@ An `-args` value could not be converted to the parameter's type. Numbers must be
 ### `use NewReadonlyBanker for BankerTypeReadonly`
 
 `banker.NewBanker` only makes bankers that can send. To read a balance, use `banker.NewReadonlyBanker().GetCoins(addr)`. This compiles and only fails when the code runs, so a realm without tests ships it.
+
+### `gas used (2001101) exceeds tx's gas wanted (1000000) during operation: WriteFlat; simulate with consensus maximum ...`
+
+`-gas-wanted` was too low. The operation name only says where the gas ran out: `WriteFlat` and `DepthSet` while saving state, `ReadFlat` while loading it, `CPUCycles` while computing. Run the same command with `-simulate only`: it sends nothing and prints `GAS USED`. Set `-gas-wanted` a little above that, and `-gas-fee` to at least gas-wanted / 1000 ugnot. The fee is not refunded, so do not guess high on every call. The most common failure on Onyx: see [[onyx-field-report]].
+
+### `storage deposit processing encountered one or more errors: lockStorageDeposit failed for realm ...: unable to transfer deposit ..., insufficient coins error`
+
+Your call made the realm store more bytes, and **the caller** pays the deposit for them: 100 ugnot per new byte. Your account did not have it after the fee. Get GNOT from the faucet, or store less per call. A realm whose calls grow its state should say how much a call costs in its docs page.
+
+### `not enough deposit to cover the storage usage: requires 2350000ugnot for 23500 bytes`
+
+Your `-max-deposit` is below what the call needs. Raise it, or leave it out: the default cap is the chain's `default_deposit` (100 GNOT on Onyx).
 
 ### A test sees the wrong caller
 
@@ -103,6 +123,18 @@ func TestEdit(cur realm, t *testing.T) {
 ### `package already exists`
 
 Every path can be deployed once and a package cannot be updated. Deploy the new version to a new path, such as `gno.land/r/you123/app/v2`.
+
+### `package name "counter" does not match path element "smokecounter"`
+
+The package name must equal the last element of the path. A version suffix is skipped: `gno.land/r/you123/app/v2` needs `package app`. Package names allow only `a-z`, `0-9` and `_`, so a path ending in `tavern-dice` matches no name at all. Name the path `tavern_dice` or `taverndice`, with the same package name. The same rule gives `invalid package name "warmpocket-en"`.
+
+### `mempackage "gno.land/r/you123/app" has unsorted files`
+
+The files in an `addpkg` message must be sorted by name. `gnokey maketx addpkg -pkgdir` sorts them for you; this happens when a script or app builds the message itself. Sort the file list by name, byte order, before signing.
+
+### `coins cannot be sent to a pure package; nothing could ever spend them`
+
+On Onyx and mainnet the realm is stored inert and its `init()` runs in a later message, so `addpkg -send` is refused, for realms too. Deploy without `-send`, then fund it with a call once it is live. See [[coins-and-banker]].
 
 ### `name must match nym-[a-z]{5,13}\d{3}`
 

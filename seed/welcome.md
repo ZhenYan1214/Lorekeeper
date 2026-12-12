@@ -21,7 +21,7 @@ Pick the line that sounds like you:
 - **I know Go.** [[go-gotchas|What is different in Gno]].
 - **I know Solidity.** [[solidity-to-gno|From Solidity to Gno]].
 - **I found a tutorial or my AI wrote some Gno.** [[outdated-tutorials|Is it outdated?]] and the [[interrealm-cheat-sheet|interrealm v2 cheat sheet]].
-- **Something fails.** [[common-errors|Common errors and fixes]]: search for your error message.
+- **Something fails.** [[common-errors|Common errors and fixes]]: search for your error message. [[onyx-field-report|What actually broke on Onyx]] counts which ones hit builders most.
 
 ## Building a realm
 

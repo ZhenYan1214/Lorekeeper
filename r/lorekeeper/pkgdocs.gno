@@ -25,8 +25,15 @@ import (
 
 const (
 	maxPkgSlug  = 128
+	// The call table answers what failed calls on Onyx most often got
+	// wrong: gas, storage deposit, arguments, coins and who may call.
 	pkgTemplate = "## What it does\n\nOne paragraph: what this realm or package is for.\n\n" +
-		"## How to use it\n\nThe functions to call, with an example.\n\n" +
+		"## How to use it\n\nOne row per function that people or agents call. " +
+		"Run each call once with `-simulate only` to read its gas and storage deposit: " +
+		"on Onyx, most failed calls ran out of gas, could not pay the deposit or passed the wrong arguments ([[onyx-field-report]]).\n\n" +
+		"| Function | Arguments | Send coins? | Who can call | Gas wanted | Storage deposit |\n" +
+		"|---|---|---|---|---|---|\n" +
+		"| `Example` | `name string` | no | anyone | 2000000 | about 0.01 GNOT |\n\n" +
 		"## Gotchas\n\nWhat surprised you, and how to avoid it.\n\n" +
 		"## Changelog\n\n- block ?: deployed\n"
 )

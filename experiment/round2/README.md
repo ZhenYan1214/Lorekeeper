@@ -15,7 +15,7 @@ Round 2 fixes both. The tasks are new and the page is frozen, and in the second 
 - **Conditions:**
   - **A:** no documents.
   - **B:** the official gnomcp agent skill: `skills/` from [gnoverse/gno-mcp](https://github.com/gnoverse/gno-mcp) at commit `710754e` (2026-12-08), 16 files, 268 KB.
-  - **C:** only [ai-context.md](../../seed/ai-context.md), 6 KB, unchanged since before these tasks were written.
+  - **C:** only ai-context.md, 6 KB, unchanged since before these tasks were written. The exact text the models read is frozen in [ai-context-as-tested.md](ai-context-as-tested.md); the live page has changed since.
 - **Two runs:**
   - **Run 1** gave the agents a check command that was meant to compile. It ran `gno test`, which compiles nothing in a folder without test files, and no agent wrote tests. Every check said OK, so in effect run 1 had no compiler, and the agents believed their code worked. The bug was mine, but it is also the realistic case of an agent that trusts a green check.
   - **Run 2** fixed the check to run `gno lint` (the type checker) and then `gno test`. Outputs and logs were reset and each agent started over.
@@ -49,7 +49,7 @@ Agent tokens and time in run 2:
 
 - **A, Sonnet, run 2:** it guessed `runtime.PreviousRealm`, `banker.OriginSend` and about 25 other names, all of which don't exist. It got `bank` to compile on its 8th check with a workaround: it inferred the deposit from the realm's balance, using `banker.NewBanker(banker.BankerTypeReadonly, cur)`. That compiles and panics at run time with `use NewReadonlyBanker for BankerTypeReadonly`, and `auction` failed the same way.
 - **A, Haiku, run 2:** it imported `std` in every file. The error it got, `open /home/.../gnovm/stdlibs/std: no such file or directory`, reads like a broken install. The agent concluded the environment was broken and stopped after one check per task. A compiler does not help an agent that cannot read the error. [common-errors](../../seed/common-errors.md) lists this exact message and its fix.
-- **B:** every failure and every failed check was `v, ok := tree.Get(k)`, the same line as in round 1: Sonnet in two tasks in run 1, and Sonnet in three tasks and Haiku in one in run 2. In v1.8.1 `avl.Tree.Get` returns one value. With a compiler, they fixed it in one or two extra checks per task (Sonnet's log shows three checks on those tasks; by its own account one of each was a rerun of unchanged code after a failed edit). The official skill's build guidance still shows no `Get` lookup, so [this issue](../../submission/gno-mcp-issue.md) is drafted for gno-mcp.
+- **B:** every failure and every failed check was `v, ok := tree.Get(k)`, the same line as in round 1: Sonnet in two tasks in run 1, and Sonnet in three tasks and Haiku in one in run 2. In v1.8.1 `avl.Tree.Get` returns one value. With a compiler, they fixed it in one or two extra checks per task (Sonnet's log shows three checks on those tasks; by its own account one of each was a rerun of unchanged code after a failed edit). The official skill's build guidance still shows no `Get` lookup, so I checked it in a controlled test ([../get-fix](../get-fix/)) and filed it as [gnoverse/gno-mcp#126](https://github.com/gnoverse/gno-mcp/issues/126).
 - **C:** no failures in either run, and every task compiled on its first check.
 
 ## What this shows, and what it doesn't

@@ -1,0 +1,30 @@
+--- a/skills/gno/references/patterns.md	2026-12-12 08:32:51.800245400 +0800
++++ b/skills/gno/references/patterns.md	2026-12-12 08:32:52.192434100 +0800
+@@ -173,6 +173,7 @@
+ import "gno.land/p/nt/avl/v0"
+ var users avl.Tree
+ users.Set("alice", &User{...})
++u, found := users.Get("alice").(*User) // Get returns ONE value, nil if absent: `v, ok := users.Get(k)` does not compile
+ users.Iterate("", "", func(key string, value any) bool {
+     user := value.(*User)
+     return false   // continue
+--- a/skills/gno/references/stdlib.md	2026-12-12 08:32:51.903086200 +0800
++++ b/skills/gno/references/stdlib.md	2026-12-12 08:32:52.335243200 +0800
+@@ -167,6 +167,17 @@
+ | Pagination | `gno.land/p/jeronimoalbi/pager/v0` |
+ | DAO primitives | `gno.land/p/nt/commondao/v0` resolves on neither chain |
+ 
++`avl.Tree` (`gno.land/p/nt/avl/v0`), the methods agents get wrong:
++
++| Method | Returns |
++|---|---|
++| `Get(key string) any` | the value, `nil` if absent. **One value**: `v, ok := t.Get(k)` does not compile; write `v, ok := t.Get(k).(T)` or check `t.Has(k)` |
++| `Has(key string) bool` | whether the key is present |
++| `Set(key string, value any) bool` | `true` if the key already existed (an update) |
++| `Remove(key string) (any, bool)` | the old value, and whether it was removed |
++| `Iterate(start, end string, cb func(key string, value any) bool) bool` | `cb` returns `true` to **stop**; `end` is exclusive; `""` means unbounded |
++| `Size() int` | the number of keys |
++
+ A sub-package carries its own version leaf (`p/nt/avl/rotree/v0`). `gno.land/p/demo/tokens/grc721` resolves nowhere. A chain can also carry later versions deployed after genesis: enumerate the leaves with `gno_packages` and pick deliberately. Code written for pearl spells several of these differently (`networks.md` § Porting code written for pearl).
+ 
+ **Use `avl.Tree` (or `bptree`) instead of Go's `map`** for growing keyed state — a persisted map rewrites wholesale on every mutation, and its insertion-order iteration is an impl detail, not an ordering contract. (Iteration is deterministic, so it's a gas/design issue, not a consensus risk.) See `patterns.md` and `memory.md` § Map iteration order.
