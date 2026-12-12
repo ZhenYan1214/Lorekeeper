@@ -1,6 +1,6 @@
 # Is the `tree.Get` mistake the official skill's, or ours?
 
-A check run on 2026-12-12, before reporting the gap to gno-mcp. Filed as [gnoverse/gno-mcp#126](https://github.com/gnoverse/gno-mcp/issues/126).
+A check run on 2026-12-12, before reporting the gap to gno-mcp. Filed as [gnoverse/gno-mcp#126](https://github.com/gnoverse/gno-mcp/issues/126), with the fix as [gnoverse/gno-mcp#127](https://github.com/gnoverse/gno-mcp/pull/127): the same two facts in three lines, pointing at `tree.gno` as gno-mcp's skill guide asks.
 
 ## The question
 
