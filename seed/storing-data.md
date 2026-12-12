@@ -103,6 +103,8 @@ At the end of a transaction the VM saves every value reachable from a package-le
 
 The map and `avl.Tree` figures come from [Effective Gno](https://github.com/gnolang/gno/blob/master/docs/resources/effective-gno.md#prefer-avltree-over-map-for-scalable-storage): a map is cheaper in bytes (153 vs 2,029 per entry) but its updates cost O(n), and it loses to the tree past roughly 250 entries. The `addrset` doc says it stores about 0.9 KB per address, against about 2 KB with an AVL backing.
 
+So a tree is not free for small data. [costcard](https://github.com/cyberhooman/costcard), another Gno Tavern build, measured a guestbook moved from a slice to an `avl.Tree`: with 30 signatures, each new one locked 0.2025 GNOT instead of 0.0092, and its gas grew 26 times faster. If a list stays short and is always read whole, a slice is cheaper; measure your own calls with `-simulate only` before you choose.
+
 ## avl.Tree in one table
 
 | Method | Returns |

@@ -4,6 +4,8 @@
 #   bash scripts/seed.sh onyx [gnokey-key-name]   # every page in seed/; asks for your password per page
 #   bash scripts/seed.sh local                    # gnodev's dev account, no password
 #   bash scripts/seed.sh onyx commonplace welcome # only the pages named
+#   NS=g1... SEED_DIR=dist/mainnet/seed bash scripts/seed.sh mainnet commonplace [pages]
+#                                                 # mainnet, from scripts/deploy-mainnet.sh
 # Safe to re-run: unchanged pages fail in simulation with "no changes" and cost nothing.
 set -euo pipefail
 export PATH=$HOME/.local/go/bin:$HOME/go/bin:$PATH
@@ -12,13 +14,14 @@ TARGET=${1:-local}
 KEY=${2:-commonplace}
 shift $(($# < 2 ? $# : 2))
 PAGES=("$@")
-NS=nym-zhenyan030
+NS=${NS:-nym-zhenyan030}
 PKG=gno.land/r/$NS/lorekeeper
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
+SEED_DIR=${SEED_DIR:-$ROOT/seed}
 if [ ${#PAGES[@]} -eq 0 ]; then
   # Every page in seed/, welcome first.
   PAGES=(welcome)
-  for f in "$ROOT"/seed/*.md; do
+  for f in "$SEED_DIR"/*.md; do
     s=$(basename "$f" .md)
     [ "$s" = welcome ] || PAGES+=("$s")
   done
@@ -28,6 +31,11 @@ case "$TARGET" in
 onyx)
   REMOTE=https://rpc.onyx.testnets.gno.land:443
   CHAIN=onyx-1
+  SIGN=("$KEY")
+  ;;
+mainnet)
+  REMOTE=https://rpc.gno.land:443
+  CHAIN=gnoland-1
   SIGN=("$KEY")
   ;;
 local)
@@ -42,7 +50,7 @@ local)
   SIGN=(-insecure-password-stdin -home $H devtest)
   ;;
 *)
-  echo "usage: $0 onyx|local [key]" >&2
+  echo "usage: $0 onyx|mainnet|local [key] [pages]" >&2
   exit 2
   ;;
 esac
@@ -62,11 +70,11 @@ MAX_DEPOSIT=${MAX_DEPOSIT:-10000000ugnot}
 # A page whose text is already current fails with "no changes" during
 # simulation, before anything is broadcast, so re-running costs nothing.
 for f in "${PAGES[@]}"; do
-  if [ ! -f "$ROOT/seed/$f.md" ]; then
-    echo "no such page: seed/$f.md" >&2
+  if [ ! -f "$SEED_DIR/$f.md" ]; then
+    echo "no such page: $SEED_DIR/$f.md" >&2
     exit 2
   fi
-  body=$(tr -d '\r' <"$ROOT/seed/$f.md") # CRLF from Windows editors must not reach the chain
+  body=$(tr -d '\r' <"$SEED_DIR/$f.md") # CRLF from Windows editors must not reach the chain
   echo "=== $f"
   run=(gnokey maketx call -pkgpath "$PKG" -func Edit
     -args "$f" -args "$body" -args "seed: $f"
@@ -80,10 +88,10 @@ for f in "${PAGES[@]}"; do
   sleep 3
 done
 
-# On Onyx, claim the docs pages of this project's own realms: the key owns
+# On Onyx and mainnet, claim the docs pages of this project's own realms: the key owns
 # the namespace, so the pages show "Maintained by" instead of "Not claimed".
 # Claiming twice fails in simulation and costs nothing.
-if [ "$TARGET" = onyx ] && [ -z "${NOCLAIM:-}" ]; then
+if [ "$TARGET" != local ] && [ -z "${NOCLAIM:-}" ]; then
   for path in "gno.land/r/$NS/lorekeeper" "gno.land/r/$NS/tips" "gno.land/p/$NS/linediff"; do
     echo "=== Claim $path"
     gnokey maketx call -pkgpath "$PKG" -func Claim -args "$path" \
@@ -96,5 +104,6 @@ fi
 echo
 case "$TARGET" in
 onyx) echo "Done: https://onyx.testnets.gno.land/r/$NS/lorekeeper" ;;
+mainnet) echo "Done: https://gno.land/r/$NS/lorekeeper" ;;
 local) echo "Done: http://127.0.0.1:8888/r/$NS/lorekeeper" ;;
 esac

@@ -3,6 +3,8 @@
 
   python3 scripts/verify-onchain.py            # Onyx
   python3 scripts/verify-onchain.py local      # a local gnodev chain
+  python3 scripts/verify-onchain.py mainnet g1youraddress
+                                               # mainnet, against dist/mainnet
 
 1. Every file of p/linediff, r/lorekeeper and r/tips, as stored on chain
    (vm/qfile), must be byte-identical to the file here.
@@ -22,6 +24,7 @@ import sys
 NS = "nym-zhenyan030"
 REMOTES = {
     "onyx": "https://rpc.onyx.testnets.gno.land:443",
+    "mainnet": "https://rpc.gno.land:443",
     "local": "http://127.0.0.1:26657",
 }
 PACKAGES = {
@@ -56,7 +59,17 @@ def qeval_string(expr, remote):
 
 
 def main():
-    remote = REMOTES.get(sys.argv[1] if len(sys.argv) > 1 else "onyx", sys.argv[-1])
+    global NS, PACKAGES, WIKI, ROOT
+    target = sys.argv[1] if len(sys.argv) > 1 else "onyx"
+    if target == "mainnet":
+        # The mainnet copy is built for the deployer's address by build-mainnet.py.
+        if len(sys.argv) < 3:
+            sys.exit("usage: verify-onchain.py mainnet g1youraddress")
+        NS = sys.argv[2]
+        ROOT = ROOT / "dist" / "mainnet"
+        PACKAGES = {k.replace("nym-zhenyan030", NS): v for k, v in PACKAGES.items()}
+        WIKI = f"gno.land/r/{NS}/lorekeeper"
+    remote = REMOTES.get(target, sys.argv[-1])
     print("chain:", remote)
     bad = 0
 

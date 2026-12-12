@@ -234,6 +234,15 @@ After deploying and seeding, `python3 scripts/verify-onchain.py` (or `... local`
 - Tested on the Onyx testnet only, and the AI experiment used Claude Sonnet and Haiku only.
 - A claim is checked once. If a name later moves to another address in `r/sys/users`, the old maintainer stays until the new owner claims the page again.
 
+## Next
+
+Ideas taken from other Gno Tavern builds, not built yet because each would tie the wiki to another team's realm, or because it is only on Onyx:
+
+- **Tell maintainers when their docs are flagged.** [Crier](https://dorahacks.io/buidl/53901) is an inbox any realm can write to, already on mainnet; a `Flag` on `r.alice.app` could notify alice. Until then, [Belfry](https://dorahacks.io/buidl/53405) can watch any page.
+- **Filter what is written.** [soup](https://dorahacks.io/buidl/52118) refuses seed phrases and text written to steer an AI before a realm stores it. The stable revision covers agents today; a filter would also protect readers.
+- **Pre-register the next experiment.** [Dokimi](https://dorahacks.io/buidl/53228) locks a test plan on chain before the test runs, which would answer "was the page written to fit the test?" for the next round, with other models and tasks written by someone else.
+- **Count real users.** [Headcount](https://dorahacks.io/buidl/54004) counts the people who use a realm, in a way nobody can edit.
+
 ## History
 
 Until 2026-12-11 the project was called Commonplace. Its two earlier versions, without realm docs or reviews, stay on chain at [`wiki`](https://onyx.testnets.gno.land/r/nym-zhenyan030/wiki) and [`wiki/v2`](https://onyx.testnets.gno.land/r/nym-zhenyan030/wiki/v2), because deployed Gno code cannot be changed; their pages point here ([scripts/moved.sh](../scripts/moved.sh)).

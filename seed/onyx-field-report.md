@@ -55,6 +55,8 @@ Each message and its fix is on [[common-errors]].
 - The function does not exist, shown as `name X not declared`: 4 from 3
 - Other VM errors: 5
 
+[Hangover](https://github.com/ahmardchain/Hangover-Dev-Kit), another Gno Tavern build, counted the same kind of failures from its own window of blocks, and turns any single failed transaction into its cause and a corrected `gnokey` command. Use it for the transaction in front of you; this page is about what failed most often, and how to avoid it before you write the call.
+
 A realm's docs page can prevent most of these. Say how much gas and storage deposit a call needs, which arguments it takes, whether it wants coins and who may call it. To start one, click **Document a realm** on the wiki's home page: the template has a table with exactly those columns. It lives at `r.<namespace>.<name>`; [[gno.land/r/nym-zhenyan030/lorekeeper]] shows a filled-in table.
 
 ## What changed on this wiki because of it
