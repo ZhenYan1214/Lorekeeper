@@ -56,13 +56,13 @@ local)
 esac
 
 # tm2 charges the whole fee, used or not, so the gas wanted is sized to the
-# largest seed page (about 220M gas on gnodev) with a margin, and the fee to
-# Onyx's minimum price of 1ugnot per 1000 gas. Each page also locks a storage
-# deposit of about 2-3 GNOT (100ugnot per byte), refunded if the bytes are
-# ever freed; -max-deposit stops a page that would lock more than 10 GNOT (the first page
-# also creates the indexes: about 5.6 GNOT).
-EDIT_GAS=${EDIT_GAS:-400000000}
-EDIT_FEE=${EDIT_FEE:-400000ugnot}
+# most expensive seed page (99M gas on a gno 1.9 chain) with a margin, and
+# the fee to Onyx's minimum price of 1ugnot per 1000 gas. Each page also
+# locks a storage deposit of about 1 GNOT (100ugnot per byte: the text, plus
+# about 7 KB for a new page), refunded if the bytes are ever freed;
+# -max-deposit stops a page that would lock more than 10 GNOT.
+EDIT_GAS=${EDIT_GAS:-200000000}
+EDIT_FEE=${EDIT_FEE:-200000ugnot}
 CLAIM_GAS=${CLAIM_GAS:-100000000}
 CLAIM_FEE=${CLAIM_FEE:-100000ugnot}
 MAX_DEPOSIT=${MAX_DEPOSIT:-10000000ugnot}

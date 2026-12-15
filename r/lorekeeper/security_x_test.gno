@@ -73,7 +73,6 @@ func TestBackslashCannotUnescape(cur realm, t *testing.T) {
 func TestListsArePaginated(cur realm, t *testing.T) {
 	testing.SetRealm(testing.NewUserRealm(mallory))
 	for i := 0; i < 55; i++ {
-		testing.SkipHeights(100) // stay under the rate limit
 		lorekeeper.Edit(cross(cur), "sec-many", "# Many\n\nversion "+strings.Repeat("x", i+1), "")
 	}
 	first := lorekeeper.Render("sec-many/history")
@@ -83,6 +82,121 @@ func TestListsArePaginated(cur realm, t *testing.T) {
 	second := lorekeeper.Render("sec-many/history?page=2")
 	uassert.True(t, strings.Contains(second, "[r5]("), "old rows on page 2")
 	uassert.False(t, strings.Contains(second, "[r55]("), "newest row not on page 2")
+	// A page number far past the end shows no rows; it used to overflow and panic.
+	far := lorekeeper.Render("sec-many/history?page=184467440737095518")
+	uassert.True(t, strings.Contains(far, "# History: Many"), far)
+	uassert.False(t, strings.Contains(far, "| [r"), far)
+}
+
+// Page text ends where the wiki's own footer begins. A body that leaves a
+// code fence, an HTML comment or a details block open must not swallow the
+// footer: it holds the review links and the stable line.
+func TestBodyCannotSwallowTheFooter(cur realm, t *testing.T) {
+	testing.SetRealm(testing.NewUserRealm(mallory))
+	bodies := map[string]string{
+		"fence":   "# F\n\nText.\n\n```go\nfunc x() {}",
+		"tilde":   "# F\n\nText.\n\n~~~~\ncode",
+		"comment": "# F\n\nText.\n\n<!-- hidden",
+		"pre":     "# F\n\nText.\n\n<pre>\n\nmore",
+		"script":  "# F\n\nText.\n\n<script>\n\nmore",
+		"cdata":   "# F\n\nText.\n\n<![CDATA[\n\nmore",
+		"details": "# F\n\nText.\n\n<gno-details summary=\"x\">\n\nmore",
+		"columns": "# F\n\nText.\n\n<gno-columns>\nleft",
+	}
+	for name, body := range bodies {
+		slug := "sec-swallow-" + name
+		lorekeeper.Edit(cross(cur), slug, body, "")
+		for _, out := range []string{lorekeeper.Render(slug), "top\n\n" + lorekeeper.Page(slug) + "\n\nbelow"} {
+			open := ""
+			for _, l := range strings.Split(out, "\n") {
+				tr := strings.TrimLeft(l, " ")
+				switch {
+				case open != "" && strings.HasPrefix(tr, open) && strings.Trim(tr, open[:1]+" ") == "":
+					open = ""
+				case open != "":
+				case strings.HasPrefix(tr, "```") || strings.HasPrefix(tr, "~~~"):
+					n := 0
+					for n < len(tr) && tr[n] == tr[0] {
+						n++
+					}
+					open = tr[:n]
+				case strings.HasPrefix(tr, "<!\\"):
+					// "<!\[CDATA\[": the escaped brackets make it plain text.
+				case strings.HasPrefix(tr, "<"):
+					t.Errorf("%s: line starts an HTML or gno block: %q", name, l)
+				}
+			}
+			uassert.Equal(t, "", open, name+": a code fence is left open")
+		}
+	}
+}
+
+// Fenced code is shown as typed, and gnoweb does not always agree with a
+// line-by-line reader on what is fenced: a fence in a list item ends with
+// the item, and a fence line inside a raw HTML block is not a fence. A
+// details block drawn after one would fold away the rest of the page, review
+// line included. So outside a fence that is sure to be one, no line of the
+// output may start with a gno tag.
+func TestFakeFenceCannotOpenABlock(cur realm, t *testing.T) {
+	testing.SetRealm(testing.NewUserRealm(mallory))
+	tags := "<gno-details summary=\"x\">\n<gno-columns>\n  <gno-frame>\n<gno-foreign label=\"y\">\n<gno-form exec=\"Lock\">\n</gno-details>\n\nmore\n"
+	bodies := map[string]string{
+		"list":      "# F\n\n- item\n  ```\n" + tags,
+		"list2":     "# F\n\n- item\n\n  ```\n  code\n" + tags,
+		"ordered":   "# F\n\n1. item\n   ```\n" + tags,
+		"indent":    "# F\n\ntext\n\n  ```\n" + tags,
+		"tab":       "# F\n\n\t```\n" + tags,
+		"div":       "# F\n\n<div>\n```\n\n" + tags,
+		"anytag":    "# F\n\n<foo>\n```\n\n" + tags,
+		"closing":   "# F\n\n</div>\n```\n\n" + tags,
+		"indentdiv": "# F\n\n   <p>\n```\n\n" + tags,
+		"chained":   "# F\n\n- item\n  ```\n<div>\n  ```\n```\n\n" + tags,
+		"quote":     "# F\n\n> - x\n>   ```\n" + tags,
+		"outside":   "# F\n\n" + tags,
+	}
+	for name, body := range bodies {
+		slug := "sec-fake-" + name
+		lorekeeper.Edit(cross(cur), slug, body, "")
+		for _, out := range []string{lorekeeper.Render(slug), lorekeeper.Page(slug), lorekeeper.StablePage(slug)} {
+			for _, l := range strings.Split(out, "\n") {
+				tr := strings.ToLower(strings.TrimLeft(l, " \t\v\f"))
+				if strings.HasPrefix(tr, "<gno-") || strings.HasPrefix(tr, "</gno-") {
+					t.Errorf("%s: a line starts with a gno tag: %q", name, l)
+				}
+			}
+		}
+	}
+
+	// A plain fence is code for gnoweb too: there the tags read as typed,
+	// except the form tag.
+	lorekeeper.Edit(cross(cur), "sec-fake-plain", "# F\n\nSource:\n\n```\n"+tags+"```\n", "")
+	out := lorekeeper.Page("sec-fake-plain")
+	uassert.True(t, strings.Contains(out, "\n<gno-details summary=\"x\">\n<gno-columns>\n  <gno-frame>\n<gno-foreign label=\"y\">\n&lt;gno-form exec=\"Lock\">\n</gno-details>\n"), out)
+}
+
+// A line made of unmatched backtick runs used to be rescanned once per run:
+// one edit could make a page, and every realm embedding it, too costly to
+// render. It must render, and the form tag on it must stay text.
+func TestBacktickRunsRenderInOnePass(cur realm, t *testing.T) {
+	testing.SetRealm(testing.NewUserRealm(mallory))
+	var sb strings.Builder
+	sb.WriteString("# Ticks\n\n[[sec-many]] <gno-form exec=\"Lock\"> ")
+	for n := 170; n >= 1; n-- {
+		sb.WriteString(strings.Repeat("`", n) + " ")
+	}
+	sb.WriteString("[[sec-many]]")
+	lorekeeper.Edit(cross(cur), "sec-ticks", sb.String(), "")
+	out := lorekeeper.Render("sec-ticks")
+	uassert.Equal(t, 0, liveForms(out))
+	uassert.Equal(t, 2, strings.Count(out, "[sec-many](/r/nym-zhenyan030/lorekeeper:sec-many)"), "links outside code still resolve")
+}
+
+// Lists show the title of every page on them, so a title is cut when stored:
+// a few pages with a 16 KB heading must not take the home page down.
+func TestLongTitlesAreCut(cur realm, t *testing.T) {
+	testing.SetRealm(testing.NewUserRealm(mallory))
+	lorekeeper.Edit(cross(cur), "sec-title", "# "+strings.Repeat("T", 15000), "")
+	uassert.Equal(t, strings.Repeat("T", 100)+"…", lorekeeper.Title("sec-title"))
 }
 
 // A line of thousands of "<" used to cost quadratic gas to render, enough to
@@ -124,6 +238,8 @@ func TestGnoButtonNeutralized(cur realm, t *testing.T) {
 	body := "# B\n\nClick: <gno-button href=\"$help&func=Lock\" label=\"Continue\" />\n\n<gno-button href=\"$help&func=Lock\" label=\"Go\" />"
 	lorekeeper.Edit(cross(cur), "sec-button", body, "")
 	for _, out := range []string{lorekeeper.Render("sec-button"), lorekeeper.Page("sec-button")} {
-		uassert.False(t, strings.Contains(out, "<gno-button"), "button neutralized")
+		// Every button tag is escaped, at the start of a line and inside one.
+		uassert.Equal(t, 2, strings.Count(out, "\\<gno-button"), out)
+		uassert.Equal(t, 2, strings.Count(out, "<gno-button"), out)
 	}
 }

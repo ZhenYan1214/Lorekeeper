@@ -26,9 +26,15 @@ func TestWikiLinksAndBacklinks(cur realm, t *testing.T) {
 	uassert.Equal(t, "lk-a", strings.Join(lorekeeper.Backlinks("lk-missing", 0), ","))
 	uassert.Equal(t, "lk-a", strings.Join(lorekeeper.Backlinks("lk-target", 1), ","))
 
-	// Removing a link removes the backlink.
+	// Removing a link removes the backlink; putting it back restores it.
 	lorekeeper.Edit(cross(cur), "lk-b", "No links now.", "")
 	uassert.Equal(t, "lk-a", strings.Join(lorekeeper.Backlinks("lk-target", 0), ","))
+	uassert.Equal(t, "", strings.Join(lorekeeper.Links("lk-b"), ","))
+	lorekeeper.Revert(cross(cur), "lk-b", 1)
+	uassert.Equal(t, "lk-a,lk-b", strings.Join(lorekeeper.Backlinks("lk-target", 0), ","))
+	lorekeeper.Edit(cross(cur), "lk-b", "No links now.", "")
+	uassert.Equal(t, "lk-a", strings.Join(lorekeeper.Backlinks("lk-target", 0), ","))
+	uassert.Equal(t, "lk-a", strings.Join(lorekeeper.Backlinks("lk-target", 1), ","))
 
 	// Rendering: existing pages link to the page, missing ones to the form.
 	out := lorekeeper.Render("lk-a")

@@ -16,7 +16,7 @@ Gno looks like Go and mostly is Go, but a few things will surprise you. This pag
 | return an `error` to abort | Returning an error keeps the state changes. `panic` rolls the transaction back. |
 | range over a map in random order | Maps iterate in insertion order, on every node. |
 | name a package anything | The name must match `^[a-z][a-z0-9_]+$`. |
-| name a variable `cur` | Fine on v1.8.1, but the next gno release reserves `cur` for the realm parameter: `` `cur` is a contextual keyword: it may only be declared as the first parameter of a crossing function ``. Pick another name now. |
+| name a variable `cur` | Fine on v1.8.1 (mainnet). gno v1.9.0, which Onyx runs, reserves `cur` for the realm parameter and refuses the package when you lint, test or deploy it: `` `cur` is a contextual keyword: it may only be declared as the first parameter of a crossing function ``. Pick another name. |
 | `go get` a module | Import a package path that is deployed on chain, like `gno.land/p/nt/avl/v0`. |
 
 Full list of supported keywords, types and stdlib packages: [go-gno-compatibility.md](https://github.com/gnolang/gno/blob/master/docs/resources/go-gno-compatibility.md).

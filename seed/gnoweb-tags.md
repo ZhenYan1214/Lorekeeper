@@ -1,6 +1,6 @@
 # gnoweb Markdown guide
 
-What you can put in a realm's `Render()` output, and how gnoweb draws it. Each block below shows the source and then, where the wiki allows it, the live result. Checked against the gnoweb source of gno v1.8.1. Found a gap? **Edit** this page.
+What you can put in a realm's `Render()` output, and how gnoweb draws it. Each block below shows the source. Text written on this wiki is sanitized before it is shown, so the blocks stay inert here: see them drawn on the wiki's own [live demo](/r/nym-zhenyan030/lorekeeper:_markdown). Checked against the gnoweb source of gno v1.8.1 and v1.9.0. Found a gap? **Edit** this page.
 
 **Not available:** raw HTML (it is removed), bare URLs turning into links (write `<https://example.com>` or `[text](url)`), and `{.class}` attributes.
 
@@ -13,12 +13,6 @@ What you can put in a realm's `Render()` output, and how gnoweb draws it. Each b
 > [!WARNING]-
 > A trailing `-` after `]` starts it collapsed.
 ```
-
-> [!TIP] Optional custom title
-> Body text, **Markdown** allowed.
-
-> [!WARNING]-
-> A trailing `-` after `]` starts it collapsed.
 
 Types: `NOTE`, `TIP`, `INFO`, `SUCCESS`, `WARNING`, `CAUTION` (any case). Unknown types render as `INFO`. There is no `+` form.
 
@@ -34,14 +28,6 @@ Second column.
 </gno-columns>
 ```
 
-<gno-columns>
-### Left
-First column.
-<gno-columns-sep />
-### Right
-Second column.
-</gno-columns>
-
 Each tag must be alone on its line, and columns must be at the top level (not inside a list or quote). Columns cannot be nested. The old `|||` separator no longer works.
 
 ## Frame
@@ -51,10 +37,6 @@ Each tag must be alone on its line, and columns must be at the top level (not in
 A bordered block. Inside a column it becomes a card.
 </gno-frame>
 ```
-
-<gno-frame>
-A bordered block. Inside a column it becomes a card.
-</gno-frame>
 
 No attributes allowed. A frame cannot be inside another frame, a list, a quote or an alert.
 
@@ -66,10 +48,6 @@ Hidden until opened. Add `open` to show it expanded.
 </gno-details>
 ```
 
-<gno-details summary="Click to expand">
-Hidden until opened. Add `open` to show it expanded.
-</gno-details>
-
 Only `summary="..."` and a bare `open` are accepted. Details can be nested inside lists, quotes and alerts.
 
 ## Buttons
@@ -79,17 +57,13 @@ Only `summary="..."` and a bare `open` are accepted. Details can be nested insid
 <gno-button href="/r/nym-zhenyan030/lorekeeper:_new" label="New page" variant="outline success" />
 ```
 
-<gno-button href="/r/nym-zhenyan030/lorekeeper" label="Wiki home" /> <gno-button href="/r/nym-zhenyan030/lorekeeper:_new" label="New page" variant="outline success" />
-
-`href` and `label` are required, and the tag must be self-closing on one line. `variant` words, which can be combined: `outline`, `caution`, `warning`, `info`, `note`, `tip`, `success`.
+The backslash before each tag above is added by this wiki's sanitizer; leave it out. `href` and `label` are required, and the tag must be self-closing on one line. `variant` words, which can be combined: `outline`, `caution`, `warning`, `info`, `note`, `tip`, `success`.
 
 ## Icons
 
 ```markdown
 Verified <gno-icon name="check-circle" label="Verified" /> account.
 ```
-
-Verified <gno-icon name="check-circle" label="Verified" /> account.
 
 `name` must be one of the icon names in `gno.land/pkg/gnoweb/markdown/ICONS.md`. Add `label` when the icon carries meaning; without it the icon is decorative.
 
@@ -119,6 +93,26 @@ $$
 
 A fenced block tagged `math` also works. `\(...\)` does not (Markdown eats the backslash); write `\\(...\\)`.
 
+## Diagrams (gno 1.9 and later)
+
+````markdown
+```mermaid
+pie showData
+    title Votes on proposal 42
+    "Yes" : 42
+    "No" : 17
+```
+````
+
+```mermaid
+pie showData
+    title Votes on proposal 42
+    "Yes" : 42
+    "No" : 17
+```
+
+gnoweb draws a subset of [Mermaid](https://mermaid.js.org) on the server, as SVG with no script: `sequenceDiagram`, `pie`, `xychart`, `timeline` and `kanban`. Anything else, a source over 16 KB, or a 21st diagram on one page is shown as code. A chain on gno 1.8 shows the source too. Diagrams are not drawn inside `<gno-foreign>`.
+
 ## Code highlighting
 
 Only these fence tags get colors: `go`, `golang`, `bash`, `sh`, `shell`, `json`, `toml`, `text`, `txt`, `plaintext`. Everything else, including `gno` and `diff`, is shown as plain text. Write Gno code as `go`.
@@ -145,7 +139,7 @@ Forms turn a page into a transaction UI. This wiki disables forms inside page te
 - Every line inside a form must be one of those tags, all self-closing. Close the form with `</gno-form>`: a blank line does not end it.
 - When you submit an `exec` form, gnoweb shows the equivalent `gnokey` command; a wallet extension may sign it instead.
 
-**Security:** if your realm displays text written by users, neutralize these tags in that text. Otherwise anyone can plant a prefilled form that calls your realm's functions when someone else signs it.
+**Security:** if your realm displays text written by users, sanitize that text. Otherwise anyone can plant a prefilled form that calls your realm's functions when someone else signs it, or a block that swallows the rest of your page. The chain ships two packages for this: `gno.land/p/nt/markdown/sanitize/v0` (`sanitize.BlockRich(text)` keeps headings, lists, tables and code, and escapes the rest) and `gno.land/p/nt/markdown/foreign/v0` (`foreign.Foreign(text)` wraps text in a `<gno-foreign>` sandbox where forms and buttons do not exist). This wiki uses the first for its pages; its [tips realm](/r/nym-zhenyan030/tips) uses both.
 
 ## Realm URLs
 

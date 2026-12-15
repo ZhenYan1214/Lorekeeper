@@ -1,6 +1,6 @@
 # Common Gno errors and fixes
 
-Search this page for the text of your error, or paste it into the [error lookup](/r/nym-zhenyan030/lorekeeper:_errors): it returns the matching sections below. Every message here was produced by gno v1.8.1 and copied as printed. Hit a new one? **Edit** this page and add it as a `### ` heading with the exact message, and the fix that worked under it: from then on the lookup finds it.
+Search this page for the text of your error, or paste it into the [error lookup](/r/nym-zhenyan030/lorekeeper:_errors): it returns the matching sections below. Every message here was produced by gno v1.8.1 or v1.9.0 and copied as printed. Hit a new one? **Edit** this page and add it as a `### ` heading with the exact message, and the fix that worked under it: from then on the lookup finds it.
 
 ## Compile errors (`gno lint`, `gno test`)
 
@@ -47,7 +47,7 @@ You passed `cross` itself instead of calling it. Declare the caller with a `cur 
 
 ### `` `cur` is a contextual keyword: it may only be declared as the first parameter of a crossing function ``
 
-gno after v1.8.1 (its master branch today) reserves the name `cur`. Rename any variable or other parameter called `cur`, for example `best, cur := 0, 0`. Code on chain is not affected; this fails when you build or deploy with the newer gno.
+gno v1.9.0, which Onyx runs since mid-December 2026 (v1.9.0-rc.2), reserves the name `cur`. Rename any variable or other parameter called `cur`, for example `best, cur := 0, 0`. Mainnet (v1.8.1) still accepts it, and code already on chain is not affected: this fails when you lint, test or deploy with gno 1.9.
 
 ### `invalid package name`
 
@@ -111,6 +111,14 @@ The account had less than the transaction tried to take: the left number is the 
 
 `banker.NewBanker` only makes bankers that can send. To read a balance, use `banker.NewReadonlyBanker().GetCoin(addr, "ugnot")`. This compiles and only fails when the code runs, so a realm without tests ships it.
 
+### `session spend limit would be exceeded: attempted=..., used=..., limit=...`
+
+A session key's limit counts the gas fee, the coins sent and the storage deposit, not only `-send`. Wait for the next `-spend-period`, or create a session with a higher `-spend-limit`. A session created without `-spend-limit` fails with `session has no spend limit`: it cannot even pay its fee. See [[session-keys]].
+
+### `msg vm/exec ... not permitted by session AllowPaths [...]`
+
+The session key signed a call outside its `-allow-paths`. `vm/exec:gno.land/r/alice/shop` allows that realm and its sub-paths only. See [[session-keys]].
+
 ### `gas used (2001101) exceeds tx's gas wanted (1000000) during operation: WriteFlat; simulate with consensus maximum ...`
 
 `-gas-wanted` was too low. The operation name only says where the gas ran out: `WriteFlat` and `DepthSet` while saving state, `ReadFlat` while loading it, `CPUCycles` while computing. Run the same command with `-simulate only`: it sends nothing and prints `GAS USED`. Set `-gas-wanted` **at least 5% above** that, as the official gas guide says, and `-gas-fee` to at least gas-wanted / 1000 ugnot: the block can use a little more gas than the simulation did. Most failures miss by a sliver: on mainnet, 290 out-of-gas transactions from 139 addresses were short by less than 5% (274 by less than 0.1%), even plain GNOT transfers, and their fees, 41.7 GNOT, were charged anyway. If a wallet or script fills in the gas for you, check that it adds a margin. The most common failure on Onyx too: see [[onyx-field-report]].
@@ -172,6 +180,10 @@ The realm version of the message above: `addpkg -send` is refused on Onyx and ma
 
 Every package needs a `gnomod.toml` with its path: `module = "gno.land/r/you123/app"` and `gno = "0.9"`, the same path you deploy to.
 
+### `error parsing gnomod.toml file at "gnomod.toml": (4, 9): was expecting token =, but got keys cannot contain ( character instead`
+
+`gnomod.toml` is TOML, not a Go `go.mod`: a `require ( ... )` block, or any line without `key = value`, fails here (the numbers are line and column). Gno needs no `require` list: imports are found from the code. Keep only `module = "gno.land/r/you123/app"` and `gno = "0.9"`, then run `gno lint .` again.
+
 ### `gnomod.toml not in mem package gno.land/r/you123/app (name=app): file does not exist`
 
 The files you sent have no `gnomod.toml`. Put one in the package folder, as above, and deploy with `gnokey maketx addpkg -pkgdir <folder>`, which sends every file in it.
@@ -186,7 +198,7 @@ On Onyx a new package stays **inert** until the approver bot enables it; in our 
 
 ### `it cannot be enabled as submitted: the chain needs ...ugnot to store its ... bytes, and its creator declared a max_deposit of ...ugnot`
 
-The approver's status page says this when `-max-deposit` on your `addpkg` is lower than the package's storage deposit, which is charged when the package is enabled. Nothing fixes the stored package: reject it with `gnokey maketx rejectpkg` and submit it again with a higher `-max-deposit`, or deploy to a new path. Size it with `-simulate only` (`STORAGE FEE`), plus room for what `init` stores.
+The approver's status page says this when `-max-deposit` on your `addpkg` is lower than the package's storage deposit, which is charged when the package is enabled. The approver does not try the stored package again on its own: reject it with `gnokey maketx rejectpkg` and submit it again with a higher `-max-deposit`, or deploy to a new path. Size it with `-simulate only` (`STORAGE FEE`), plus room for what `init` stores.
 
 ### `g1... is not authorized to deploy packages to namespace` (it worked on gnodev)
 

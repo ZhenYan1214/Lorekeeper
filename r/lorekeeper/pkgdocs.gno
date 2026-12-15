@@ -133,6 +133,7 @@ func ownsNamespace(addr address, ns string) bool {
 // allow deploying there. If the page does not exist yet, it is created from
 // a template. Returns the page name.
 func Claim(cur realm, pkgpath string) string {
+	assertLive()
 	caller := cur.Previous().Address()
 	slug := PkgSlug(pkgpath)
 	if slug == "" {
@@ -144,8 +145,9 @@ func Claim(cur realm, pkgpath string) string {
 	}
 	p := getPage(slug)
 	if p == nil {
-		checkRate(caller)
-		p = &PageData{Slug: slug, Creator: caller}
+		// The maintainer is set first, so the starter revision is recorded
+		// as written by a trusted author.
+		p = &PageData{Slug: slug, Creator: caller, Maintainer: caller}
 		pages.Set(slug, p)
 		appendRev(p, caller, pkgStarter(slug), "Claimed by the namespace owner", 0)
 	} else if p.Maintainer == caller {
@@ -173,7 +175,7 @@ func Maintainer(slug string) address {
 }
 
 // Doc returns the community docs of a realm or package, ready to return
-// from your own Render (form tags are neutralized, like Page). Returns ""
+// from your own Render (sanitized like Page). Returns ""
 // if nobody has written them yet.
 //
 //	func Render(_ string) string {
@@ -206,11 +208,21 @@ func DocURL(pkgpath string) string {
 	return pageURL(slug)
 }
 
-// indexPage records a new page in the list it belongs to.
+// indexPage records a page in the list it belongs to.
 func indexPage(slug string) {
 	if isPkgSlug(slug) {
 		pkgIdx.Set(slug, true)
 	} else {
 		guideIdx.Set(slug, true)
+	}
+}
+
+// unindexPage takes a page off its list. Only Unlist calls it, so the
+// storage it frees is refunded to the admin.
+func unindexPage(slug string) {
+	if isPkgSlug(slug) {
+		pkgIdx.Remove(slug)
+	} else {
+		guideIdx.Remove(slug)
 	}
 }

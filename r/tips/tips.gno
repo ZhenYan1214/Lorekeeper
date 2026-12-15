@@ -1,10 +1,13 @@
 // Package tips shows a "Gno tip of the block" taken live from the
 // Lorekeeper wiki. It stores no text of its own: each tip is a section of
-// a wiki page, read with lorekeeper.Section when the page is rendered. When the
-// community fixes or improves that section, this realm shows the new text
-// at once, with nothing to redeploy.
+// a wiki page, read with lorekeeper.StableSection when the page is rendered.
+// When the community improves that section and the wiki's admin or the
+// page's maintainer has checked the new revision, this realm shows the new
+// text, with nothing to redeploy.
 //
-// It exists to show how any realm can embed living documentation.
+// It exists to show how any realm can embed living documentation safely:
+// it shows only the revision someone trusted vouched for, and it puts the
+// text in gnoweb's sandbox for Markdown a realm did not write.
 package tips
 
 import (
@@ -12,6 +15,7 @@ import (
 	"strconv"
 	"strings"
 
+	"gno.land/p/nt/markdown/foreign/v0"
 	"gno.land/r/nym-zhenyan030/lorekeeper"
 )
 
@@ -41,13 +45,14 @@ var tips = []tip{
 	{"after-deploy", "Checklist"},
 }
 
-// Tip returns the Markdown of tip n (0-based), read live from the wiki, or
-// "" if n is out of range or the wiki section no longer exists.
+// Tip returns the Markdown of tip n (0-based), read live from the stable
+// revision of its wiki page, or "" if n is out of range, the page has no
+// stable revision, or the section no longer exists in it.
 func Tip(n int) string {
 	if n < 0 || n >= len(tips) {
 		return ""
 	}
-	return lorekeeper.Section(tips[n].Slug, tips[n].Heading)
+	return lorekeeper.StableSection(tips[n].Slug, tips[n].Heading)
 }
 
 // Count returns the number of tips.
@@ -88,19 +93,27 @@ func renderTip(n int, ofTheBlock bool) string {
 		sb.WriteString("# 💡 Gno tip " + strconv.Itoa(n+1) + " of " + strconv.Itoa(len(tips)) + "\n\n")
 	}
 	body := Tip(n)
+	stable := lorekeeper.StableRev(t.Slug)
 	if body == "" {
-		sb.WriteString("> [!WARNING]\n> This tip's section was renamed or removed on the wiki. ")
+		sb.WriteString("> [!WARNING]\n> This tip has no reviewed text right now: its section was renamed or removed on the wiki, or the page has no stable revision. ")
 		sb.WriteString("[Open the page](" + wikiURL + ":" + t.Slug + ") to read it, and fix the tip list if you can.\n\n")
 	} else {
-		sb.WriteString(body + "\n\n")
+		// The text was written by wiki editors, not by this realm. The wiki
+		// already sanitized it; the sandbox also keeps it apart from the
+		// rest of this page.
+		sb.WriteString(foreign.ForeignWithLabel("From the Lorekeeper wiki: "+t.Slug+" r"+strconv.Itoa(stable), body))
 	}
 	sb.WriteString("---\n\n")
 	sb.WriteString("From **[" + escapeLabel(lorekeeper.Title(t.Slug)) + "](" + wikiURL + ":" + t.Slug + ")** on Lorekeeper, the community-edited Gno wiki. ")
 	sb.WriteString("This text is read from the wiki every time this page renders: ")
-	sb.WriteString("[improve it](" + wikiURL + ":" + t.Slug + "/edit) and the tip changes here too.\n\n")
-	if rev, checks, flags := lorekeeper.Status(t.Slug); flags > 0 {
+	sb.WriteString("[improve it](" + wikiURL + ":" + t.Slug + "/edit), and once the wiki's admin has checked your revision the tip changes here too.\n\n")
+	rev, checks, flags := lorekeeper.Status(t.Slug)
+	switch {
+	case flags > 0:
 		sb.WriteString("> [!WARNING]\n> ⚠ Readers flagged r" + strconv.Itoa(rev) + " of this page as outdated or wrong. [Read why](" + wikiURL + ":" + t.Slug + ").\n\n")
-	} else if checks > 0 {
+	case stable > 0 && stable < rev:
+		sb.WriteString("_Shown: r" + strconv.Itoa(stable) + ", the stable revision. The page has [newer edits](" + wikiURL + ":" + t.Slug + "/diff/" + strconv.Itoa(stable) + "/" + strconv.Itoa(rev) + ") nobody trusted has reviewed yet._\n\n")
+	case checks > 0:
 		sb.WriteString("_✔ " + strconv.Itoa(checks) + " reader(s) checked r" + strconv.Itoa(rev) + " of this page._\n\n")
 	}
 	next := (n + 1) % len(tips)
@@ -122,15 +135,21 @@ func renderAll() string {
 const howText = "# How this realm embeds the wiki\n\n" +
 	"This realm stores no tips. It imports the wiki realm and asks it for one section of a page at render time:\n\n" +
 	"```go\n" +
-	"import \"gno.land/r/nym-zhenyan030/lorekeeper\"\n\n" +
+	"import (\n" +
+	"\t\"gno.land/p/nt/markdown/foreign/v0\"\n" +
+	"\t\"gno.land/r/nym-zhenyan030/lorekeeper\"\n" +
+	")\n\n" +
 	"func Tip(n int) string {\n" +
-	"\treturn lorekeeper.Section(tips[n].Slug, tips[n].Heading)\n" +
-	"}\n" +
+	"\treturn lorekeeper.StableSection(tips[n].Slug, tips[n].Heading)\n" +
+	"}\n\n" +
+	"// in Render:\n" +
+	"out += foreign.ForeignWithLabel(\"From the Lorekeeper wiki\", Tip(n))\n" +
 	"```\n\n" +
-	"`lorekeeper.Section` is a plain read function, so no transaction or `cross` is needed. " +
-	"It returns the section's Markdown with gnoweb form tags neutralized, so text written by anyone on the wiki " +
-	"cannot plant a transaction form in this realm. `lorekeeper.Page(slug)` returns a whole page the same way.\n\n" +
-	"Embed a section in your own realm the same way and your users always see the current version, kept up to date by the community.\n\n"
+	"Three things keep text written by anyone from harming this page:\n\n" +
+	"1. `lorekeeper.StableSection` returns the section from the page's **stable revision**: the latest one the wiki's admin or the page's maintainer wrote or checked. An edit made a block ago is not shown here until someone trusted has read it. `lorekeeper.Section` returns the newest revision instead.\n" +
+	"2. The wiki passes the text through the chain's sanitizer for user Markdown (`p/nt/markdown/sanitize`), so it cannot plant a transaction form or a button in this realm, or swallow what this page prints after it.\n" +
+	"3. `foreign.ForeignWithLabel` puts it in gnoweb's sandbox for Markdown a realm did not write: the box around the tip.\n\n" +
+	"These are plain read functions, so no transaction or `cross` is needed. `lorekeeper.StablePage(slug)` returns a whole page the same way.\n\n"
 
 func renderHow() string {
 	return howText + "[Tip of the block](" + self() + ") · [About this realm](" + self() + ":about) · [Source](" + self() + "$source)\n"

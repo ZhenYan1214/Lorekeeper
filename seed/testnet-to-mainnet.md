@@ -9,7 +9,7 @@ What changes when you take a realm from Onyx (`onyx-1`) to gno.land mainnet (`gn
 | Chain ID | `gnoland-1` | `onyx-1` |
 | RPC | `https://rpc.gno.land:443` | `https://rpc.onyx.testnets.gno.land:443` |
 | Web (gnoweb) | `https://gno.land` | `https://onyx.testnets.gno.land` |
-| Node build (from `/status`) | v1.8.1 | v1.8.1-rc.1 |
+| Node build (from `/status`) | v1.8.1 | v1.9.0-rc.2 |
 | Faucet | none | `https://faucet.gno.land` |
 | Chain domain (package paths) | `gno.land` | `gno.land` |
 

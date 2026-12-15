@@ -56,17 +56,17 @@
       <div class="box realm">
         <div class="title"><img src="../logo.svg" alt="" /><div class="eyebrow">gno.land/r/nym-zhenyan030/lorekeeper</div></div>
         <div class="files">
-          <div class="file"><b>wiki.gno</b><span>pages, revisions, rate limit, admin, read API</span></div>
+          <div class="file"><b>wiki.gno</b><span>pages, revisions, admin handover, retire, read API</span></div>
           <div class="file"><b>render.gno</b><span>every view: page, history, diff, edit form, _llms</span></div>
           <div class="file"><b>pkgdocs.gno</b><span>realm docs pages, path ↔ slug, Claim</span></div>
-          <div class="file"><b>reviews.gno</b><span>Check, Flag, flagged index</span></div>
+          <div class="file"><b>reviews.gno</b><span>Check, Flag, Dismiss, stable revision</span></div>
           <div class="file"><b>links.gno</b><span>[[wiki links]], backlink index</span></div>
-          <div class="file"><b>markdown.gno</b><span>sanitizer, sections, form escaping</span></div>
+          <div class="file"><b>markdown.gno</b><span>chain sanitizer, one-pass scanner, tag guard</span></div>
           <div class="file"><b>errors.gno</b><span>_errors: paste an error, get the fix</span></div>
         </div>
         <div class="store">Stored in <span class="mono">avl.Tree</span>s, append-only: every revision keeps its author, block, summary and line stats. A revert is a new revision, so nothing is lost.</div>
-        <div class="api"><div class="eyebrow" style="color:var(--text-3)">Read API · callable by any realm, no <span class="mono">cur</span></div><div class="via"><span class="tag brand">Page</span><span class="tag brand">Section</span><span class="tag brand">Doc</span><span class="tag brand">Status</span><span class="tag brand">Flagged</span><span class="tag brand">Backlinks</span><span class="tag brand">Source</span></div></div>
-        <div class="api"><div class="eyebrow" style="color:var(--text-3)">Transactions · crossing functions, author = <span class="mono">cur.Previous()</span></div><div class="via"><span class="tag">Edit</span><span class="tag">Revert</span><span class="tag">Fork</span><span class="tag">Lock</span><span class="tag">Claim</span><span class="tag good">Check</span><span class="tag bad">Flag</span><span class="tag">SetAdmin</span></div></div>
+        <div class="api"><div class="eyebrow" style="color:var(--text-3)">Read API · callable by any realm, no <span class="mono">cur</span></div><div class="via"><span class="tag brand">Page</span><span class="tag brand">Section</span><span class="tag brand">StablePage</span><span class="tag brand">Doc</span><span class="tag brand">Status</span><span class="tag brand">Flagged</span><span class="tag brand">Backlinks</span><span class="tag brand">Source</span></div></div>
+        <div class="api"><div class="eyebrow" style="color:var(--text-3)">Transactions · crossing functions, author = <span class="mono">cur.Previous()</span></div><div class="via"><span class="tag">Edit</span><span class="tag">Revert</span><span class="tag">Fork</span><span class="tag">Lock</span><span class="tag">Claim</span><span class="tag good">Check</span><span class="tag bad">Flag</span><span class="tag">Dismiss</span><span class="tag">SetAdmin</span></div></div>
       </div>
 
       <div class="col">

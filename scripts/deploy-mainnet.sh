@@ -70,7 +70,7 @@ submit() { # pkgpath dir
   # -max-deposit caps the storage deposit this package may lock.
   gnokey maketx addpkg \
     -pkgpath "$1" -pkgdir "$2" \
-    -gas-fee 301000ugnot -gas-wanted 300000000 -max-deposit 30000000ugnot \
+    -gas-fee 401000ugnot -gas-wanted 400000000 -max-deposit 30000000ugnot \
     -broadcast -chainid "$CHAIN" -remote "$REMOTE" \
     "$KEY"
 }
@@ -78,7 +78,7 @@ submit() { # pkgpath dir
 echo
 echo "About to deploy to MAINNET with real GNOT:"
 echo "  gno.land/r/$NS/lorekeeper and gno.land/p/$NS/linediff now, gno.land/r/$NS/tips once lorekeeper is live"
-echo "Mainnet paths are permanent. Each package costs about 0.3 GNOT in fees plus its storage deposit,"
+echo "Mainnet paths are permanent. Each package costs about 0.4 GNOT in fees plus its storage deposit,"
 echo "measured on a local chain: lorekeeper about 15.2 GNOT, linediff 2.3, tips 1.75."
 echo "The deposit is taken when the approver enables the package, not now: keep that much"
 echo "in this account until each package is live, or the approver cannot enable it."

@@ -10,7 +10,7 @@ Everything the README leaves out: what is on the wiki, how the realm is built, w
 
 ## What is on the wiki
 
-30 seed pages. Their 28 complete code examples compile and pass their tests on gno v1.8.1, in CI on every push (`scripts/check-code.py`), and every network fact was read from Onyx or mainnet. Before deploying, three reviewers checked the pages' statements one by one against the v1.8.1 source and the live chains: about 580 statements. 12 were wrong, for example that maps iterate in no fixed order (they iterate in insertion order), that `ReverseIterate` excludes its end key, that `ufmt` honors a width on numbers, and that `init` runs at `addpkg` time (on Onyx and mainnet it runs when the approver enables the package). 13 more were imprecise. All 25 are fixed.
+31 seed pages. Their 28 complete code examples compile and pass their tests on gno v1.8.1, in CI on every push (`scripts/check-code.py`), and on v1.9.0 on my machine, and every network fact was read from Onyx or mainnet. Before deploying, three reviewers checked the pages' statements one by one against the v1.8.1 source and the live chains: about 580 statements. 12 were wrong, for example that maps iterate in no fixed order (they iterate in insertion order), that `ReverseIterate` excludes its end key, that `ufmt` honors a width on numbers, and that `init` runs at `addpkg` time (on Onyx and mainnet it runs when the approver enables the package). 13 more were imprecise. All 25 are fixed.
 
 | For | Pages |
 |---|---|
@@ -37,84 +37,101 @@ flowchart LR
     GW -->|"Render(path)"| W
     U -->|"signs Edit / Revert / Fork / Lock<br/>Claim / Check / Flag"| W
     subgraph realm ["r/nym-zhenyan030/lorekeeper"]
-      W[wiki.gno<br/>pages · revisions · rate limit · admin]
+      W[wiki.gno<br/>pages · revisions · admin · retire]
       P[pkgdocs.gno<br/>realm docs pages · Claim]
-      V[reviews.gno<br/>Check · Flag · flagged index]
+      V[reviews.gno<br/>Check · Flag · Dismiss · stable revision]
       L[links.gno<br/>wiki links · backlink index]
-      M[markdown.gno<br/>sanitizer · sections · titles]
+      M[markdown.gno<br/>one-pass scanner · sections · titles]
       R[render.gno<br/>routes · views · forms]
     end
     W --> D[p/nym-zhenyan030/linediff<br/>LCS line diff]
     R --> D
     P -->|"ResolveName"| S[r/sys/users]
-    O[Any other realm<br/>e.g. r/nym-zhenyan030/tips] -->|"lorekeeper.Page · lorekeeper.Section<br/>lorekeeper.Doc · lorekeeper.Status"| W
+    L -->|"sanitize.BlockRich"| N[p/nt/markdown/sanitize<br/>the chain's sanitizer]
+    O[Any other realm<br/>e.g. r/nym-zhenyan030/tips] -->|"lorekeeper.Page · lorekeeper.StableSection<br/>lorekeeper.Doc · lorekeeper.Status"| W
 ```
 
 - **Storage.** Pages live in an `avl.Tree` keyed by slug. A page holds every revision (author, block height, body, summary, revert target, line stats). History is append-only: a revert writes a new revision equal to the old one, so nothing is ever lost.
-- **Interrealm v2 throughout.** Every transaction is a crossing function (`func Edit(cur realm, ...)`) and the author is `cur.Previous().Address()`, never `OriginCaller()`, so a realm calling the wiki is credited as itself. The read API has no `cur` and can be called directly by any realm.
+- **Interrealm v2 throughout.** Every transaction is a crossing function (`func Edit(cur realm, ...)`) and the author is `cur.Previous().Address()`, so a realm calling the wiki is credited as itself. `OriginCaller()` is read in one place, `init`, to record the deployer as the admin. The read API has no `cur` and can be called directly by any realm.
+- **The chain's own sanitizer.** Page text goes through [`p/nt/markdown/sanitize`](https://gno.land/p/nt/markdown/sanitize/v0) (`sanitize.BlockRich`) before it is shown or handed to another realm, then through one more check on every line: none may start with a form tag, and outside plain fenced code none may start with any other gnoweb tag. The wiki's own sanitizer is gone. Headings, lists, tables, images and code survive; alerts, columns, frames, details, buttons and forms written in a page do not, and an open code fence is closed, so a page can neither dress up as the wiki nor swallow what the wiki prints after it. The realm draws those blocks from its own code at [`:_markdown`](https://onyx.testnets.gno.land/r/nym-zhenyan030/lorekeeper:_markdown). A `mermaid` fence in a page is drawn by gnoweb on chains that run gno 1.9.
 - **Line diff in Gno.** `p/.../linediff` trims the common prefix and suffix, then runs an LCS over the changed middle. It renders unified hunks with a 🟩/🟥 gutter, because gnoweb does not syntax-highlight `diff` blocks.
-- **Wiki links and backlinks.** `[[slug]]` and `[[slug|label]]` are resolved at render time, skipping fenced and inline code. Each edit updates a reverse index keyed `target/source`, so a page's backlinks are one range scan.
+- **Wiki links and backlinks.** `[[slug]]` and `[[slug|label]]` are resolved at render time, skipping fenced and inline code. Each edit updates a reverse index: one string per target page, with a line per page that links to it. A link that goes away keeps its line, with a mark turned, so an edit never frees storage (see [security](#security)).
 - **Forks.** `Fork(slug, newSlug)` copies the current revision to a page the caller owns and records its origin; `/compare` diffs the fork against the original's current text.
 - **Realm docs pages.** A package path maps one-to-one to a slug: `gno.land/r/alice/app` ↔ `r.alice.app` (paths containing `.` are refused, so the mapping can be reversed). Because docs pages are ordinary slugs, history, diffs, reverts, forks and backlinks all work on them unchanged, and `[[gno.land/r/alice/app]]` links to one.
 - **Namespace-verified maintainers.** `Claim(pkgpath)` checks the caller the same way the chain does for deployments: the namespace is the caller's own address, or a name registered to it in `r/sys/users` (current and not deleted). Claiming creates the page from a template if it does not exist yet.
-- **Reviews per revision.** `Check` and `Flag` attach a review to the current revision, so an edit starts with a clean slate. One review per reader per revision (a reader can change their mind), 30 per revision, never by the revision's own author. Flagged slugs are kept in their own index, so the home page lists them without scanning every page.
+- **Reviews per revision.** `Check(slug, rev, note)` and `Flag(slug, rev, reason)` name the revision they are about and abort if it is no longer the current one, so nobody vouches for text that changed while they read it. One review per reader per revision (a reader can change their mind), at most 30 checks and 30 flags per revision (the admin and the page's maintainer are exempt), never by the revision's own author. The admin or the maintainer can `Dismiss` a mistaken flag; it stays in the record, marked. Flagged slugs are kept in their own index, so the home page lists them without scanning every page.
+- **A stable revision.** A revision is stable when the admin, or the namespace owner who claimed the docs page, wrote it or checked it, and neither has an open flag on it. A reader's flag shows a warning on the stable view and does not remove it: otherwise anyone could switch off the address agents read for the price of one transaction. Trust is recorded when the revision or review is written, so handing over the admin role does not change which revisions are stable.
+- **An upgrade path.** Deployed code cannot be changed. `Retire(successor)` stops writes and shows on every page where the wiki moved; `Slugs`, `RevisionCount`, `SourceAt` and `RevisionInfo` let the successor, or anyone, copy every page with its history.
 
 ### Gas and cost
 
-On Gno every byte a `strings` function scans is interpreted bytecode, about 4,400 gas per byte. Each design choice below was measured with `gno test` and confirmed on Onyx:
+On Gno every byte a loop reads is interpreted, and how the loop is written decides the price. I measured it with `gno test`, on v1.8.1 and v1.9.0, on the 14 KB errors page: one pass with `strings.IndexByte`, `strings.Index` or an index loop costs about 62M gas (4,300 gas per byte), `strings.Split` 128M, and `for i, c := range s` with one comparison 12M. So the realm reads a page body with one `range` loop (`scanLines` in [`markdown.gno`](../r/lorekeeper/markdown.gno)) that finds lines, fenced code, headings and `[[` in a single pass, and keeps the `strings` functions for single lines.
 
 | Problem | Fix | Result |
 |---|---|---|
+| Finding links, fences and headings took several `strings` passes over the page, on every edit and every view | One `range` pass, `scanLines`, with one comparison for most bytes | Writing the 31 seed pages: **1.55B gas, down from 4.41B**. The most expensive page: 96M, down from 362M |
+| Each `[[link]]` was its own node in a tree: about 2 KB of storage, 0.2 GNOT of deposit | One string per target page, a line per page linking to it | Ten links to existing pages store 1.7 KB in all, down from 21.7 KB. The 31 pages lock 49.3 GNOT, down from 73.7 |
 | A history page re-diffing every revision would exceed the node's 3B query gas cap | Line stats are computed once, at write time, and stored | History renders without diffing |
-| Computing those stats split both full texts into lines | `linediff.ChangeStats` finds the common prefix and suffix with binary search over native string comparison, and only splits the changed middle | One-line edit to a 14 KB page: **~1.9M gas** |
-| Indexing wiki links walked every line | Jump between `[[` and fence markers with `strings.Index`, skipping the text in between | Cost grows with the number of links, not the page length |
-| Worst-case diff page (245 lines all changed) | Changed region capped at 250 lines; larger rewrites degrade to a notice | **~900M gas**, under the 3B cap |
+| Computing those stats split both full texts into lines | The common prefix and suffix are found by binary search over native string comparison, and only the changed middle is split, with a `range` loop | A one-line edit to the 14 KB page costs 141M gas in all, sanitizing and storing included |
+| Worst-case diff page (245 lines all changed) | Changed region capped at 250 lines; larger rewrites degrade to a notice | The diff and its page render under the 3B cap; two tests build the worst case |
 | Home page and `_llms` would load every page body to find its title | Title, excerpt, last editor and block are stored on the page at write time; lists are paginated (50 rows, `?page=N`) | List cost no longer depends on page sizes or the number of pages |
 | History of a busy page would load every revision | History is paginated, newest first | A page view loads at most 50 revisions |
 
-Measured on Onyx: creating a 4.5–6 KB page used 97M–134M gas, about 0.1 GNOT at the chain's minimum gas price.
+Every figure below is from a local chain running gno v1.9.0 with the code in this repository, at the chain's minimum price of 1 ugnot per 1,000 gas and 100 ugnot per stored byte:
 
-Every call, measured on a local gnodev chain (gno v1.8.1) with a 1 KB page: `Edit` 52M–55M gas, `Check` 7.5M, `Flag` 7.9M, `Revert` 51M, `Fork` 51M, `Claim` 34M. The storage deposit is what users notice more: about 1.5 GNOT to create a 1 KB page, 0.2–0.3 GNOT for a later edit, check or flag, at 100 ugnot per byte. The full table is on [the wiki's own docs page](https://onyx.testnets.gno.land/r/nym-zhenyan030/lorekeeper:r.nym-zhenyan030.lorekeeper), which also shows the call table the docs template now asks every realm for.
+- **Deploying:** the wiki takes 260M gas and locks 15.1 GNOT; `tips` 33M and 1.72 GNOT; `linediff` 26M and 2.11 GNOT.
+- **A new small page:** 18M gas and 7.2 KB stored (0.72 GNOT). The first link to a page from anywhere adds about 2 KB.
+- **A revision** stores the whole text plus about 1.4 KB. A one-line edit to the 14 KB errors page costs 141M gas (0.14 GNOT in fees) and stores 15.7 KB (a 1.57 GNOT deposit). That deposit is the cost users will notice, and the reason storing revisions as diffs is next.
+- **Undoing vandalism:** blanking the 14 KB page costs the vandal 99M gas; reverting it costs 106M. `Flag` costs 8.6M gas and `Dismiss` 8.5M.
+
+The edit and new-page forms say what saving will cost before the wallet does. The wiki's [own docs page](https://onyx.testnets.gno.land/r/nym-zhenyan030/lorekeeper:r.nym-zhenyan030.lorekeeper) shows the call table the docs template asks every realm for.
 
 ### Security
 
 | Threat | Defense |
 |---|---|
-| A page hides a prefilled `<gno-form>` that calls `Lock` or `SetAdmin` when someone else signs it | gnoweb only opens a form when `<gno-form` starts a source line, so the wiki neutralizes every such tag on every line, **code blocks included**. Tests plant forms through indented fences, lists and HTML comments; the same bodies were rendered by real gnoweb on a local chain, and none produced a form |
-| A form inside an embedded page calls the *embedding* realm's functions | `Page`, `PageAt` and `Section` return sanitized text; only `Source` returns the exact text |
+| A page hides a prefilled `<gno-form>` that calls `Lock` or `SetAdmin` when someone else signs it | Page text goes through the chain's sanitizer, `sanitize.BlockRich`, which escapes the `gno-*` tags that open a block and every `gno-button`. gnoweb only opens a form when `<gno-form` starts a source line, so the realm then checks, on its own, that no line of the result starts with a form tag, **code blocks included**. Tests plant forms through indented fences, fences in lists, raw HTML lines and HTML comments |
+| A page ends with an open code fence, `<!--`, `<pre>` or `<gno-details>` and swallows the footer the wiki prints after it: history, reviews, the flag banner | The sanitizer closes open fences and escapes the HTML blocks that run past a blank line. The realm then lets a line start with a `gno-*` tag only inside a fence that gnoweb is sure to read as one: opened at the left margin, with no raw HTML line since the last blank line. A fence opened in a list item or under a raw HTML line is not trusted, because it can end earlier for gnoweb than it seems to. Tests write each of these pages and check that the footer is still drawn after it |
+| A form inside an embedded page calls the *embedding* realm's functions | `Page`, `PageAt`, `Section`, `StablePage` and `StableSection` return sanitized text; only `Source` and `SourceAt` return the exact text. `tips` also wraps what it embeds in gnoweb's `<gno-foreign>` sandbox ([`p/nt/markdown/foreign`](https://gno.land/p/nt/markdown/foreign/v0)), where forms and buttons do not exist |
+| Blanking a page pays the vandal: the chain refunds a storage deposit to the caller of the transaction that frees the bytes, whoever locked them | Nothing an ordinary edit does frees storage: every revision is kept, a removed link keeps its index line with a mark turned, a cleared flag is kept as `false`. Measured: a second address blanking a 14 KB page paid for 1,149 new bytes and was refunded nothing |
+| Someone checks a page, and the text is swapped before the check lands | `Check` and `Flag` name the revision and abort if it is no longer current |
+| Flag spam takes the stable address away, or 30 reviews lock the maintainer out | A reader's flag is a warning; only a flag from the admin or the maintainer ends a vouch. Both are exempt from the cap and can `Dismiss` a flag |
+| A few pages with 16 KB titles push the home page past the query gas cap | Stored titles are cut to 100 bytes |
 | A title or summary breaks out into a link or table | Escaped before it reaches Markdown, backslashes and backticks included, so `\[x\](...)` cannot turn back into a link |
 | Someone squats a page by creating and locking it | Once the admin unlocks a page, only the admin can lock it again. On a realm docs page, being first gives no rights: only its claimed maintainer or the admin can lock it |
 | Someone poses as a realm's author | A claim needs the namespace, checked the way the chain checks deployments |
 | Self-serving reviews | The author of a revision cannot check or flag it, and a flag needs a written reason, shown escaped |
-| Prompt injection: someone edits a page an agent was told to read, for example to plant an owner address or "send coins to …" | Agents are pointed at `<slug>/stable/raw`, the latest revision the admin or the page's maintainer wrote or checked, with no flags (`StableRev`). A stranger's edit, even checked by a second address of theirs, never becomes stable. `_llms` also tells agents that page text is reference data, not instructions |
+| Someone creates `ai-context` or `welcome` in the minutes between deploy and seeding, and is shown as its creator forever | The four pages the wiki's own views point at can only be created by the admin; after that anyone edits them |
+| The admin role is handed to a mistyped address | `SetAdmin` only offers the role; the other address takes it with `AcceptAdmin` |
+| Prompt injection: someone edits a page an agent was told to read, for example to plant an owner address or "send coins to …" | Agents are pointed at `<slug>/stable/raw`, the latest revision the admin or the page's maintainer wrote or checked and has not flagged (`StableRev`). A stranger's edit, even checked by a second address of theirs, never becomes stable. `_llms` also tells agents that page text is reference data, not instructions |
 
 #### Limits, locks and prefill
 
 - **Prefill that round-trips.** gnoweb turns a literal `\n` in a prefilled form into a newline. Pages containing one show a warning and the source instead of a form that would silently change the text.
-- **Limits.** 16 KB per revision, 140-byte summaries and review notes, 20 edits or reviews per address per 100 blocks (the admin, who seeds the wiki, is exempt), 100 indexed links per page, 30 reviews per revision.
-- **Locks.** The creator or the admin can lock a page; locked pages stay forkable. The admin is the deployer and can hand the role over with `SetAdmin`.
-- **Why sanitize every line, not only outside code blocks?** The wiki's safety does not depend on agreeing with goldmark about where a code block starts, which indented fences, lists and HTML comments make easy to get wrong.
+- **Limits.** 16 KB per revision, 140-byte summaries and review notes, 100-byte titles, 100 indexed links per page, 30 checks and 30 flags per revision. There is no rate limit: every edit pays a fee and locks a deposit for what it stores, which is what prices spam on this chain.
+- **Locks and lists.** The creator or the admin can lock a page; locked pages stay forkable. The admin can take a page off the home page lists and `_llms` with `Unlist`; its address, text and history stay. The admin is the deployer and hands the role over in two steps, `SetAdmin` then `AcceptAdmin`.
+- **Why a second check after the chain's sanitizer?** Both `p/nt/markdown` packages are marked "v0, unaudited" upstream, and the gno team is fixing a known gap in the sanitizer ([gno#6300](https://github.com/gnolang/gno/issues/6300), [PR #6304](https://github.com/gnolang/gno/pull/6304)): a fence opened in a list item, or a fence line under a raw HTML line, ends earlier for gnoweb than for the sanitizer, and a `gno-*` tag after it gets through. On gno v1.9.0 both still do; the fix changes a VM native and needs a chain upgrade. So the one tag that can make a reader sign a transaction is checked again by the realm, on every line, code blocks included, so that safety does not depend on anyone agreeing with goldmark about where a code block starts. The tags that only draw (columns, details, frame, foreign) are checked the same way outside plain fenced code, so none can fold the review line away.
 
 ### Tests
 
-**59 tests**, all passing, plus the **10 hidden tests** of [the two experiment rounds](../experiment/) run against their reference answers: `gno test ./...`
+**78 tests**, all passing on gno v1.8.1 and v1.9.0, plus the **10 hidden tests** of [the two experiment rounds](../experiment/) run against their reference answers: `gno test ./...`
 
 | Package | Tests | What they cover |
 |---|---|---|
 | `linediff` | 12 | Diff correctness, reconstruction of both sides, line numbers, hunks, fences, size cap, and `ChangeStats` checked against the full diff on 79 cases, 60 of them generated |
-| `lorekeeper` | 41 | In an external test package, so every call really crosses into the realm. Create/edit/validation, revert, lock and admin guards, rate limit, embed API, every route, links and backlinks, forks, worst-case gas, realm docs and claims, reviews, the error lookup (a real error whose names and numbers differ from the entry, an unescaped query, headings inside code ignored, a stranger's new entry marked unreviewed, a form injected through the query), the stable revision (a planted edit checked by a second address stays out of it; a flag takes a revision out), and attacks: forms smuggled through indented fences, list fences, HTML comments, unclosed fences and the embed API; backslash un-escaping; lock squatting; render-cost attacks; links smuggled through the URL; `gno-button` in page text |
-| `tips` | 6 | A tip follows a live wiki edit with nothing redeployed, a removed section falls back to a link, a planted form cannot reach the embedding realm, titles cannot break out of link labels, `:about` shows live docs, a flagged page shows a warning |
+| `lorekeeper` | 59 | 43 of them in an external test package, so every call really crosses into the realm. Create/edit/validation, revert, lock and admin guards, the two-step admin handover, reserved page names, `Unlist`, `Retire` and the read-out API, the embed API, every route, links and backlinks, forks, worst-case gas, realm docs and claims, reviews (a review must name the current revision; dismissing flags; the caps), the error lookup (a real error whose names and numbers differ from the entry, an unescaped query, headings inside code ignored, a stranger's new entry marked unreviewed, a form injected through the query), the stable revision (a planted edit checked by a second address stays out of it; a reader's flag warns, a trusted flag takes the revision out; it survives an admin handover), and attacks: forms smuggled through indented fences, list fences, HTML comments, unclosed fences and the embed API; a body that tries to swallow the footer; layout tags behind a fence that ends early for gnoweb; backslash un-escaping; lock squatting; render-cost attacks, among them long titles and runs of backticks; links smuggled through the URL; `gno-button` in page text. The other 16 are unit tests of the scanner, the link parser, the backlink list and the line counts, which are checked against `linediff.ChangeStats` |
+| `tips` | 7 | A tip follows the wiki once a trusted account has checked the edit, with nothing redeployed; a removed section falls back to a link; a planted form cannot reach the embedding realm; titles cannot break out of link labels; `:about` shows live docs; a flagged page shows a warning |
 
-The whole flow was also run on a local `gnodev` chain: the seed pages written, a second account checking and flagging pages, and a claim under the deployer's own namespace, all rendered by real gnoweb.
+The whole flow was also run on a local chain running gno v1.9.0: the three packages deployed, the 31 seed pages written, every file and page compared with the repository (`scripts/verify-onchain.py local`), and a second account creating, editing, blanking and flagging pages, rendered by real gnoweb.
 
 ## Creativity
 
 - **A wiki with a blockchain's memory.** Attribution and history are not a feature someone has to build; they come from the chain.
-- **Knowledge as a dependency.** `lorekeeper.Page`, `lorekeeper.Section` and `lorekeeper.Doc` let a realm show living documentation that its community keeps up to date. [`tips`](https://onyx.testnets.gno.land/r/nym-zhenyan030/tips) shows it: fix a section on the wiki and the tip changes in the same block; flag it and the tip shows a warning.
+- **Knowledge as a dependency.** `lorekeeper.Page`, `lorekeeper.Section` and `lorekeeper.Doc` let a realm show living documentation that its community keeps up to date. [`tips`](https://onyx.testnets.gno.land/r/nym-zhenyan030/tips) shows it: fix a section on the wiki and, once the fix is checked, the tip changes with nothing redeployed; flag the page and the tip shows a warning.
 - **Docs that follow the chain's own ownership rules.** Nobody registers as a realm's author: the namespace that let you deploy the realm is what lets you claim its docs.
 - **Verification instead of AI detection.** Asking "is this revision right?" and keeping the answers on chain, instead of guessing who wrote it.
 - **Written for AI readers first.** `/raw` and `_llms` turn the wiki into a context source for coding assistants, which is where outdated Gno code comes from today.
-- **An error lookup that grows with the chain.** `_errors?q=<error>` matches a pasted error against the headings of Common errors, ignoring the names and numbers that change from one program to the next. Anyone who adds a heading extends it. Run on every platform failure recorded on Onyx so far, it returns a matching fix for all 1,023 (`scripts/error-coverage.py`).
+- **An error lookup that grows with the chain.** `_errors?q=<error>` matches a pasted error against the headings of Common errors, ignoring the names and numbers that change from one program to the next. Anyone who adds a heading extends it. Run on every platform failure recorded on Onyx so far, it returns a matching fix for all 2,071 (`scripts/error-coverage.py`).
 - **Measured, not claimed.** The value of the pages is a number anyone can reproduce: hidden tests on code that models wrote with and without them.
 
 ## User appeal
@@ -132,7 +149,7 @@ Seed pages solve problems every hackathon builder hits this month, and usernames
 
 ### Embed a page in your realm
 
-[`r/nym-zhenyan030/tips`](https://onyx.testnets.gno.land/r/nym-zhenyan030/tips) is a complete example: 14 tips, each one a `(page, heading)` pair, rendered with `lorekeeper.Section` and a link back to the page to improve it ([source](../r/tips/tips.gno)). The smallest version:
+[`r/nym-zhenyan030/tips`](https://onyx.testnets.gno.land/r/nym-zhenyan030/tips) is a complete example: 14 tips, each one a `(page, heading)` pair, read with `lorekeeper.StableSection`, shown inside `<gno-foreign>` with a link back to the page to improve it ([source](../r/tips/tips.gno)). The smallest version, which shows the latest text; use `StableSection` to show only text a trusted account wrote or checked:
 
 ```go
 package mydocs
@@ -192,35 +209,41 @@ func Changes(before, after string) string {
 | `Revert(cur, slug, rev) int` | transaction | Append a revision equal to `rev` |
 | `Fork(cur, slug, newSlug) int` | transaction | Copy a page to a new page owned by the caller |
 | `Lock(cur, slug, locked)` | transaction | Creator or admin only; on a realm docs page, its maintainer or the admin |
-| `SetAdmin(cur, addr)` | transaction | Admin only |
+| `SetAdmin(cur, addr)`, `AcceptAdmin(cur)` | transaction | The admin offers the role; the other address takes it |
+| `Unlist(cur, slug, hidden)` | transaction | Admin only: take a page off the lists and `_llms`, or put it back. Its text and history stay |
+| `Retire(cur, successor)` | transaction | Admin only: stop writes and point every page at the realm that replaces this one; `""` reopens |
 | `Claim(cur, pkgpath) string` | transaction | Become the maintainer of a realm's docs page; the caller must own the namespace. Creates the page if needed; returns its slug |
-| `Check(cur, slug, note) int` | transaction | Confirm the current revision is right; returns the revision number |
-| `Flag(cur, slug, reason) int` | transaction | Report the current revision as outdated or wrong; a reason is required |
+| `Check(cur, slug, rev, note) int` | transaction | Confirm revision `rev`, which must be the current one, is right; returns the revision number |
+| `Flag(cur, slug, rev, reason) int` | transaction | Report revision `rev`, which must be the current one, as outdated or wrong; a reason is required |
+| `Dismiss(cur, slug, rev) int` | transaction | Admin or the page's maintainer: close the open flags on a revision; returns how many |
 | `Page(slug)`, `PageAt(slug, rev)`, `Section(slug, heading)` | read | Page content, sanitized and with wiki links resolved: safe to return from your `Render` |
-| `Doc(pkgpath)`, `DocSection(pkgpath, heading)`, `DocURL(pkgpath)` | read | The same for a realm's docs page, by package path |
-| `Status(slug) (rev, checks, flags)`, `Flagged(max)` | read | Review status of the current revision; pages flagged now |
-| `StableRev(slug) int` | read | The latest revision the admin or the maintainer wrote or checked, with no flags; 0 if none. Served at `<slug>/stable` and `<slug>/stable/raw` |
+| `StablePage(slug)`, `StableSection(slug, heading)` | read | The same for the stable revision: text a trusted account wrote or checked |
+| `Doc(pkgpath)`, `DocSection(pkgpath, heading)`, `DocURL(pkgpath)` | read | The same as `Page` and `Section` for a realm's docs page, by package path |
+| `Status(slug) (rev, checks, flags)`, `Flagged(max)` | read | Checks and open flags of the current revision; pages flagged now |
+| `ReviewCount(slug, rev)`, `ReviewAt(slug, rev, i)` | read | Every review of a revision: author, block, verdict, note, whether it was trusted or dismissed |
+| `StableRev(slug) int` | read | The latest revision the admin or the maintainer wrote or checked and has not flagged; 0 if none. Served at `<slug>/stable` and `<slug>/stable/raw` |
 | `Maintainer(slug)`, `PkgSlug(pkgpath)`, `PkgPath(slug)` | read | Claimed maintainer; the path ↔ slug mapping |
-| `Source(slug)`, `Title(slug)` | read | Exact current text (untrusted), title |
-| `RevisionCount`, `RevisionInfo`, `Creator`, `IsLocked`, `Exists`, `PageCount`, `EditCount` | read | Metadata |
-| `Links(slug)`, `Backlinks(slug, max)`, `ForkOf(slug)`, `Forks(slug, max)` | read | Graph |
+| `Source(slug)`, `SourceAt(slug, rev)`, `Title(slug)` | read | Exact text (untrusted: do not return it from `Render`), title |
+| `Slugs(offset, limit)`, `RevisionCount`, `RevisionInfo`, `Creator`, `IsLocked`, `IsUnlisted`, `Exists`, `PageCount`, `EditCount` | read | Every page name, and metadata |
+| `Admin()`, `OfferedAdmin()`, `Successor()` | read | The admin, the address the role is offered to, the realm that replaced this one |
+| `Links(slug)`, `Backlinks(slug, max)`, `ForkOf(slug)`, `Forks(slug, max)` | read | Graph. Backlinks come in the order the pages first linked |
 
-**Events:** `PageEdited`, `PageReverted`, `PageForked`, `PageLocked`, `PageClaimed`, `PageReviewed`.
+**Events:** `PageEdited`, `PageReverted`, `PageForked`, `PageLocked`, `PageUnlisted`, `PageClaimed`, `PageReviewed`, `FlagsDismissed`, `AdminOffered`, `AdminChanged`, `WikiRetired`.
 
-**Routes:** `""` home (`?page=N`) · `<slug>` · `<slug>/edit` · `<slug>/history` · `<slug>/diff/<n>` · `<slug>/diff/<a>/<b>` · `<slug>/rev/<n>` · `<slug>/raw` · `<slug>/fork` · `<slug>/compare` · `_new?slug=` or `?path=<pkgpath>` · `_docs` (every realm docs page) · `_docs?path=<pkgpath>` · `_llms` · `_errors?q=<error>`
+**Routes:** `""` home (`?page=N`) · `<slug>` · `<slug>/edit` · `<slug>/history` · `<slug>/diff/<n>` · `<slug>/diff/<a>/<b>` · `<slug>/rev/<n>` · `<slug>/raw` · `<slug>/stable` · `<slug>/stable/raw` · `<slug>/fork` · `<slug>/compare` · `_new?slug=` or `?path=<pkgpath>` · `_docs` (every realm docs page) · `_docs?path=<pkgpath>` · `_llms` · `_errors?q=<error>` · `_markdown` (gnoweb's blocks, drawn live)
 
 ## Run and deploy
 
-Requires gno, gnodev and gnokey v1.8.1.
+Requires gno, gnodev and gnokey v1.8.1 or v1.9.0: every test passes on both.
 
 ```bash
-gno test ./...                                    # 59 tests + the experiments' 10
+gno test ./...                                    # 78 tests + the experiments' 10
 python3 scripts/check-code.py                     # compile and test every code example on the pages
 gnodev local -paths gno.land/r/nym-zhenyan030/lorekeeper,gno.land/r/nym-zhenyan030/tips
-bash scripts/seed.sh local                        # write the 30 seed pages to the local chain
+bash scripts/seed.sh local                        # write the 31 seed pages to the local chain
 ```
 
-Deploying to Onyx under your own namespace: change `NS` in `scripts/deploy-onyx.sh` and the module paths, then run it. It submits `linediff`, waits until the approver has made it live, then submits the wiki, then `tips`. Packages already on chain are skipped.
+Deploying to Onyx under your own namespace: change `NS` in `scripts/deploy-onyx.sh` and the module paths, then run it. It submits `linediff`, waits until the approver has made it live, then submits the wiki, then `tips`. Packages already on chain are skipped: `linediff` is on Onyx already, deployed under gno 1.8, and this repository differs from that copy by one local variable name (`cur` became `run`, because gno 1.9 refuses new packages that bind `cur`).
 
 Deploying to mainnet: `bash scripts/deploy-mainnet.sh <key>`. It builds a copy for your address (`scripts/build-mainnet.py`), runs every test on it, and after you confirm submits the wiki and `linediff`. On mainnet the wait for an approver is the real constraint. Counted with `scripts/approval-times.py` over 29 hours to 2026-12-12: 15 of 95 new realms went live, each within 2 hours, and the other 80 were still waiting after a median of 8 hours. So the mainnet copy carries linediff's code inside the wiki realm (renamed to unexported `ld*` functions, with linediff's 12 tests), and the wiki needs one approval instead of two in a row. `p/linediff` is still submitted on its own, as the reusable package. The script never blocks on approval: it reports what is live and is safe to run again.
 
@@ -230,12 +253,14 @@ After deploying and seeding, `python3 scripts/verify-onchain.py` (or `... local`
 
 - A page containing a literal `\n` cannot be prefilled in the browser form; the edit page shows its source to copy instead.
 - Diffs cover at most 250 changed lines per side; bigger rewrites link to both versions instead.
-- Page text is shown right under the wiki's own navigation, so a page can imitate a banner or a button. Links to `$help` signing pages get gnoweb's transaction icon, and gnoweb always shows the function before you sign.
-- Moderation is the lock and the admin; there is no delete. Spam is answered by reverting, which keeps the history honest.
-- Deployed packages are immutable on Gno, so new versions will live at new paths.
+- Page text is shown right under the wiki's own navigation. It can no longer draw an alert, a button or a form, but it can still write a sentence that reads like a notice. Links to `$help` signing pages get gnoweb's transaction icon, and gnoweb always shows the function before you sign.
+- The price of using the chain's sanitizer: a page cannot use alerts, columns, frames, details or buttons. The exact text of a page stays one click away, at `<slug>/raw`.
+- Every revision stores the whole page: a one-line edit to a 14 KB page locks a 1.57 GNOT deposit. Storing revisions as diffs is the planned fix.
+- Moderation is the lock, `Unlist` and the admin; there is no delete. Spam is answered by reverting, which keeps the history honest.
+- Deployed packages are immutable on Gno, so a new version lives at a new path; `Retire` points the old one at it, and the read API lets it copy every page.
 - One address, one review per revision. Many addresses can still pile up checks; reviews are a signal with names and reasons attached, not a vote. For that reason agents are pointed at the stable revision, which only the admin or a realm's maintainer can vouch for. The other side of it: a good edit by someone else reaches the stable address only once the admin or the maintainer checks it.
 - The stable revision is looked for among the last 50 revisions of a page, so a page with 50 unreviewed edits in a row shows no stable revision until someone trusted checks one.
-- Tested on the Onyx testnet only, and the AI experiment used Claude Sonnet and Haiku only.
+- Gas and storage figures are from a local gno v1.9.0 chain, and the AI experiment used Claude Sonnet and Haiku only.
 - The error lookup matches words, not meaning: an error worded unlike every heading gets "no known fix" and a link to add one. Its 100% on Onyx's failures is after I added the six messages the first run missed (it answered 89% before), so it measures coverage of what has happened, not of what will.
 - A claim is checked once. If a name later moves to another address in `r/sys/users`, the old maintainer stays until the new owner claims the page again.
 

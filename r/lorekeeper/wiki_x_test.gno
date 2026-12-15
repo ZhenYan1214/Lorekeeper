@@ -25,7 +25,10 @@ func TestCreateAndEdit(cur realm, t *testing.T) {
 	testing.SetRealm(testing.NewUserRealm(alice))
 	rev := lorekeeper.Edit(cross(cur), "hello", "# Hello\n\nFirst version.\n\n", "create")
 	uassert.Equal(t, 1, rev)
-	uassert.Equal(t, "# Hello\n\nFirst version.", lorekeeper.Page("hello")) // trailing whitespace trimmed
+	uassert.Equal(t, "# Hello\n\nFirst version.", lorekeeper.Source("hello")) // trailing whitespace trimmed
+	// Page is the same text, sanitized: the sanitizer frames it with blank
+	// lines, so that what an embedder prints around it cannot merge with it.
+	uassert.Equal(t, "# Hello\n\nFirst version.", strings.TrimSpace(lorekeeper.Page("hello")))
 	uassert.Equal(t, "Hello", lorekeeper.Title("hello"))
 	uassert.True(t, lorekeeper.Exists("hello"))
 
@@ -34,7 +37,7 @@ func TestCreateAndEdit(cur realm, t *testing.T) {
 	rev = lorekeeper.Edit(cross(cur), "hello", "# Hello\n\nSecond version.", "reword")
 	uassert.Equal(t, 2, rev)
 	uassert.Equal(t, 2, lorekeeper.RevisionCount("hello"))
-	uassert.Equal(t, "# Hello\n\nFirst version.", lorekeeper.PageAt("hello", 1))
+	uassert.Equal(t, "# Hello\n\nFirst version.", strings.TrimSpace(lorekeeper.PageAt("hello", 1)))
 
 	uassert.Equal(t, alice, lorekeeper.Creator("hello"))
 	author, h2, summary, revertOf, ok := lorekeeper.RevisionInfo("hello", 2)
@@ -80,13 +83,13 @@ func TestRevert(cur realm, t *testing.T) {
 	testing.SetRealm(testing.NewUserRealm(bob))
 	n := lorekeeper.Revert(cross(cur), "rev", 1)
 	uassert.Equal(t, 3, n)
-	uassert.Equal(t, "good text", lorekeeper.Page("rev"))
+	uassert.Equal(t, "good text", lorekeeper.Source("rev"))
 	author, _, summary, revertOf, _ := lorekeeper.RevisionInfo("rev", 3)
 	uassert.Equal(t, bob, author)
 	uassert.Equal(t, 1, revertOf)
 	uassert.Equal(t, "Revert to r1", summary)
 	// History is kept.
-	uassert.Equal(t, "VANDALISM", lorekeeper.PageAt("rev", 2))
+	uassert.Equal(t, "VANDALISM", lorekeeper.SourceAt("rev", 2))
 
 	uassert.AbortsContains(t, cur, "already current", func() {
 		lorekeeper.Revert(cross(cur), "rev", 3)
@@ -139,23 +142,71 @@ func TestAdminGuard(cur realm, t *testing.T) {
 	})
 }
 
-func TestRateLimit(cur realm, t *testing.T) {
-	testing.SkipHeights(lorekeeper.RateWindow)
-	testing.SetRealm(testing.NewUserRealm(testutils.TestAddress("spammer")))
-	for i := 0; i < lorekeeper.RateLimit; i++ {
-		lorekeeper.Edit(cross(cur), "spam", "v"+strings.Repeat("x", i+1), "")
-	}
-	uassert.AbortsContains(t, cur, "rate limit", func() {
-		lorekeeper.Edit(cross(cur), "spam", "one too many", "")
+// The pages the wiki's own views point at are created by the admin only;
+// after that anyone edits them.
+func TestReservedPages(cur realm, t *testing.T) {
+	testing.SetRealm(testing.NewUserRealm(alice))
+	uassert.AbortsContains(t, cur, "created by the admin", func() {
+		lorekeeper.Edit(cross(cur), "onyx-field-report", "squat", "")
 	})
-	testing.SkipHeights(lorekeeper.RateWindow)
-	lorekeeper.Edit(cross(cur), "spam", "allowed again", "")
+	lorekeeper.Edit(cross(cur), "rs-src", "text", "")
+	uassert.AbortsContains(t, cur, "created by the admin", func() {
+		lorekeeper.Fork(cross(cur), "rs-src", "welcome")
+	})
+	testing.SetRealm(testing.NewUserRealm(lorekeeper.Admin()))
+	lorekeeper.Edit(cross(cur), "welcome", "# Welcome\n\nStart here.", "seed")
+	testing.SetRealm(testing.NewUserRealm(alice))
+	lorekeeper.Edit(cross(cur), "welcome", "# Welcome\n\nStart here, then read on.", "reword")
+	uassert.Equal(t, lorekeeper.Admin(), lorekeeper.Creator("welcome"))
+	uassert.True(t, strings.Contains(lorekeeper.Render(""), "[Start with the welcome page]("+base+":welcome)"))
+}
+
+// Unlisting takes a page off the lists and the AI index; it stays readable.
+func TestUnlist(cur realm, t *testing.T) {
+	testing.SetRealm(testing.NewUserRealm(carol))
+	lorekeeper.Edit(cross(cur), "0-buy-cheap-gnot", "# Buy now\n\nspam", "")
+	uassert.True(t, strings.Contains(lorekeeper.Render(""), ":0-buy-cheap-gnot)"))
+	uassert.AbortsContains(t, cur, "only the admin", func() {
+		lorekeeper.Unlist(cross(cur), "0-buy-cheap-gnot", true)
+	})
+
+	testing.SetRealm(testing.NewUserRealm(lorekeeper.Admin()))
+	lorekeeper.Unlist(cross(cur), "0-buy-cheap-gnot", true)
+	uassert.True(t, lorekeeper.IsUnlisted("0-buy-cheap-gnot"))
+	uassert.False(t, strings.Contains(lorekeeper.Render(""), "0-buy-cheap-gnot"), "not on the home page, recent changes included")
+	uassert.False(t, strings.Contains(lorekeeper.Render("_llms"), "0-buy-cheap-gnot"), "not in the AI index")
+	uassert.True(t, strings.Contains(lorekeeper.Render("0-buy-cheap-gnot"), "The admin unlisted this page"))
+	uassert.Equal(t, "0-buy-cheap-gnot", lorekeeper.Slugs(0, 1)[0])
+	uassert.AbortsContains(t, cur, "already unlisted", func() {
+		lorekeeper.Unlist(cross(cur), "0-buy-cheap-gnot", true)
+	})
+
+	lorekeeper.Unlist(cross(cur), "0-buy-cheap-gnot", false)
+	uassert.True(t, strings.Contains(lorekeeper.Render("_llms"), ":0-buy-cheap-gnot/raw)"))
+	lorekeeper.Unlist(cross(cur), "0-buy-cheap-gnot", true)
+}
+
+// Everything a successor realm needs to copy the wiki is readable.
+func TestReadOutAPI(cur realm, t *testing.T) {
+	testing.SetRealm(testing.NewUserRealm(alice))
+	lorekeeper.Edit(cross(cur), "ro-page", "one <gno-form>", "")
+	lorekeeper.Edit(cross(cur), "ro-page", "two", "")
+	uassert.Equal(t, "one <gno-form>", lorekeeper.SourceAt("ro-page", 1))
+	uassert.Equal(t, "two", lorekeeper.SourceAt("ro-page", 2))
+	uassert.Equal(t, "", lorekeeper.SourceAt("ro-page", 3))
+	uassert.Equal(t, "", lorekeeper.SourceAt("ro-missing", 1))
+
+	all := lorekeeper.Slugs(0, 1000)
+	uassert.Equal(t, lorekeeper.PageCount(), len(all))
+	uassert.Equal(t, all[1], lorekeeper.Slugs(1, 1)[0])
+	uassert.Equal(t, 0, len(lorekeeper.Slugs(len(all), 10)))
+	uassert.Equal(t, 0, len(lorekeeper.Slugs(-1, 10)))
 }
 
 func TestEmbedAPI(cur realm, t *testing.T) {
 	testing.SetRealm(testing.NewUserRealm(alice))
 	lorekeeper.Edit(cross(cur), "guide", "# Guide\n\n## Install\n\nrun `make`\n\n## Use\n\ndone", "")
-	uassert.Equal(t, "## Install\n\nrun `make`", lorekeeper.Section("guide", "Install"))
+	uassert.Equal(t, "## Install\n\nrun `make`", strings.TrimSpace(lorekeeper.Section("guide", "Install")))
 	uassert.Equal(t, "", lorekeeper.Section("missing", "Install"))
 	uassert.Equal(t, "", lorekeeper.Page("missing"))
 	uassert.Equal(t, "missing", lorekeeper.Title("missing"))
@@ -182,8 +233,8 @@ func TestRender(cur realm, t *testing.T) {
 
 	page := lorekeeper.Render("render-me")
 	uassert.True(t, strings.Contains(page, "line 2"), page)
-	uassert.True(t, strings.Contains(page, "&lt;gno-form"), "page content must be sanitized")
-	uassert.False(t, strings.Contains(page, "<gno-form"), "no live form on a page view")
+	uassert.True(t, strings.Contains(page, "gno-form exec="), "the tag is shown as text")
+	uassert.False(t, strings.Contains(page, "\n<gno-form"), "no live form on a page view")
 	uassert.True(t, strings.Contains(page, "History (2)"), page)
 
 	edit := lorekeeper.Render("render-me/edit")
@@ -252,4 +303,65 @@ func TestTooLargeDiff(cur realm, t *testing.T) {
 	lorekeeper.Edit(cross(cur), "huge", b.String(), "")
 	uassert.True(t, strings.Contains(lorekeeper.Render("huge/diff/2"), "too many lines"))
 	uassert.True(t, strings.Contains(lorekeeper.Render("huge/history"), "large change"))
+}
+
+// The built-in demo draws gnoweb's blocks for real: it is the realm's own
+// text, the only place on the wiki where they are not escaped.
+func TestMarkdownDemo(t *testing.T) {
+	out := lorekeeper.Render("_markdown")
+	for _, want := range []string{
+		"\n> [!TIP] Optional custom title\n",
+		"\n<gno-columns>\n",
+		"\n<gno-frame>\n",
+		"\n<gno-details summary=\"Click to expand\">\n",
+		"<gno-button href=\"/r/nym-zhenyan030/lorekeeper\" label=\"Wiki home\" />",
+		"\n<gno-form path=\"_errors\">\n",
+		"\n```mermaid\npie showData\n",
+	} {
+		uassert.True(t, strings.Contains(out, want), want)
+	}
+	uassert.False(t, strings.Contains(out, "exec="), "the demo form signs nothing")
+}
+
+// Retiring the wiki points every page at its successor and refuses writes;
+// reading keeps working. It runs last: the tests after it could not write.
+func TestZRetire(cur realm, t *testing.T) {
+	testing.SetRealm(testing.NewUserRealm(alice))
+	lorekeeper.Edit(cross(cur), "rt-page", "# Kept\n\ntext", "")
+	uassert.AbortsContains(t, cur, "only the admin", func() {
+		lorekeeper.Retire(cross(cur), "gno.land/r/alice/wiki2")
+	})
+
+	testing.SetRealm(testing.NewUserRealm(lorekeeper.Admin()))
+	uassert.AbortsContains(t, cur, "must be a realm path", func() {
+		lorekeeper.Retire(cross(cur), "https://example.com")
+	})
+	lorekeeper.Retire(cross(cur), "gno.land/r/alice/wiki2")
+	uassert.Equal(t, "gno.land/r/alice/wiki2", lorekeeper.Successor())
+
+	for _, path := range []string{"", "rt-page", "rt-page/history", "_llms"} {
+		uassert.True(t, strings.HasPrefix(lorekeeper.Render(path), "> [!WARNING]\n> **This wiki is retired.** It moved to [gno.land/r/alice/wiki2](/r/alice/wiki2)"), path)
+	}
+	uassert.True(t, strings.Contains(lorekeeper.Render("rt-page"), "text"))
+	uassert.Equal(t, "# Kept\n\ntext", lorekeeper.SourceAt("rt-page", 1))
+
+	testing.SetRealm(testing.NewUserRealm(alice))
+	uassert.AbortsContains(t, cur, "this wiki is retired: it moved to gno.land/r/alice/wiki2", func() {
+		lorekeeper.Edit(cross(cur), "rt-page", "more", "")
+	})
+	uassert.AbortsContains(t, cur, "retired", func() {
+		lorekeeper.Revert(cross(cur), "hello", 1)
+	})
+	uassert.AbortsContains(t, cur, "retired", func() {
+		lorekeeper.Fork(cross(cur), "rt-page", "rt-fork")
+	})
+	uassert.AbortsContains(t, cur, "retired", func() {
+		lorekeeper.Flag(cross(cur), "rt-page", 1, "x")
+	})
+
+	// The admin can reopen it.
+	testing.SetRealm(testing.NewUserRealm(lorekeeper.Admin()))
+	lorekeeper.Retire(cross(cur), "")
+	testing.SetRealm(testing.NewUserRealm(alice))
+	lorekeeper.Edit(cross(cur), "rt-page", "# Kept\n\nmore", "")
 }

@@ -129,6 +129,7 @@ The callback is `func(key string, value any) bool`; return `true` to stop. Becau
 - Each message that adds bytes locks `bytes × 100 ugnot` from the signer; `gnokey` prints it as `STORAGE DELTA` and `STORAGE FEE`.
 - A message that frees bytes refunds deposit to **its signer**, whoever paid it originally, on Onyx and mainnet ([storage-deposit.md](https://github.com/gnolang/gno/blob/master/docs/resources/storage-deposit.md)). Package source can never be freed.
 - Without `-max-deposit`, one message may lock at most the chain's `default_deposit`: 100000000ugnot (1 MB) on Onyx.
+- A new key in an `avl.Tree` is not small. Measured on a gno 1.9 chain, adding one key with a `bool` value stores about 2 KB (0.2 GNOT): the node, the pointer to it and the parents that change. Short entries that are read together are far cheaper as one string or slice under one key: this wiki's backlink index went from 2 KB per link to the length of a page name.
 - Read the price and a realm's totals:
 
 ```bash
@@ -138,12 +139,25 @@ gnokey query vm/qstorage -data gno.land/r/nym-zhenyan030/lorekeeper -remote http
 
 The second prints `storage: <bytes>, deposit: <ugnot>`.
 
+## What loops cost
+
+Text-heavy realms spend most of their gas reading strings, and how the loop is written decides the bill. Measured with gno 1.8 and 1.9, one pass over a 14 KB string:
+
+| Loop | Gas |
+|---|---|
+| `for i, c := range s` with one comparison | 12M |
+| `for i := 0; i < len(s); i++` with one comparison | 62M |
+| `strings.IndexByte`, `strings.Index`, `strings.Count` | 62M |
+| `strings.Split` on the line break, to get the lines | 128M |
+
+Walk a long text once with `range`, and keep the `strings` functions for short pieces. Comparing two whole strings with `==` runs natively and is cheap: a binary search over `a[:n] == b[:n]` finds a common prefix cheaply. This wiki's largest page cost 362M gas to save before its scans were rewritten this way, and 96M after.
+
 ## Keep state small
 
 - Cap every input (`maxBody` above) and every list a user can grow.
 - Compute at write time what you would otherwise recompute on every read (a count, a total), and store only that result.
 - Store ids, not copies. Do not store what you can derive.
 - Paginate reads: never iterate a whole tree in `Render`.
-- Give users a way to delete their data; it returns the deposit.
+- Give users a way to delete their own data; it returns the deposit. It returns it to whoever calls the delete, so let only the account that stored the data delete it ([[realm-security]], rule 14).
 
 See also: [[render-patterns]] · [[realm-security]] · [[useful-packages]] · [[onyx-onboarding]]

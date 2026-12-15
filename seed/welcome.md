@@ -31,7 +31,7 @@ Pick the line that sounds like you:
 
 ## Reference
 
-[[gnokey-commands|gnokey quick reference]] · [[useful-packages|Useful packages]] · [[glossary|Glossary]]
+[[gnokey-commands|gnokey quick reference]] · [[session-keys|Session keys for agents]] · [[useful-packages|Useful packages]] · [[glossary|Glossary]]
 
 ## How to edit
 

@@ -26,9 +26,6 @@ const (
 	MaxSummary = 140   // bytes per edit summary
 	MaxSlug    = 64
 
-	RateWindow = 100 // blocks
-	RateLimit  = 20  // edits per address per window
-
 	recentSize  = 30
 	excerptSize = 160
 
@@ -43,6 +40,10 @@ const (
 	EventPageReverted = "PageReverted"
 	EventPageLocked   = "PageLocked"
 	EventPageForked   = "PageForked"
+	EventPageUnlisted = "PageUnlisted"
+	EventAdminOffered = "AdminOffered"
+	EventAdminChanged = "AdminChanged"
+	EventWikiRetired  = "WikiRetired"
 )
 
 // Revision is one stored version of a page.
@@ -58,6 +59,10 @@ type Revision struct {
 	// large to diff.
 	Added   int
 	Removed int
+	// Trusted records that the author was the admin or the page's maintainer
+	// when the revision was written. It is fixed then: handing the admin
+	// role to another address does not change which revisions are stable.
+	Trusted bool
 	// Reviews are the readers' checks and flags of this revision.
 	Reviews []*Review
 }
@@ -68,8 +73,9 @@ type PageData struct {
 	Creator address
 	Locked  bool
 	Revs    []*Revision
-	// Out lists the pages the current revision links to with [[slug]].
-	Out []string
+	// Hidden is set when the admin unlists the page: it stays readable at
+	// its address but leaves the home page lists and the _llms index.
+	Hidden bool
 	// ForkOf and ForkRev name the page and revision this page was forked
 	// from, if any.
 	ForkOf  string
@@ -101,20 +107,31 @@ type recentEdit struct {
 	Summary string
 }
 
-type activity struct {
-	windowStart int64
-	count       int
-}
-
 var (
 	pages    = avl.NewTree() // slug -> *PageData
 	forks    = avl.NewTree() // "source/fork" -> true
-	rate     = avl.NewTree() // address -> *activity
 	recent   []recentEdit    // oldest first, capped at recentSize
 	admin    address
 	totalEds int
+
+	// offeredAdmin is the address SetAdmin offered the role to, until it
+	// accepts.
+	offeredAdmin address
+	// retired is the realm that replaced this wiki, once Retire was called.
+	retired string
 )
 
+// reserved are the pages the wiki's own views point at. Only the admin can
+// create them, so nobody can take "created by" on the page the home page
+// sends every AI assistant to in the minutes between deploy and seeding.
+// Once they exist, anyone can edit them like any other page.
+var reserved = []string{aiStart, errorsPage, fieldReport, "welcome"}
+
+// The admin is the account that deployed the wiki. OriginCaller is safe here
+// and nowhere else: init runs once, in the deploy itself (or, under the inert
+// policy, when the package is enabled, where the chain sets OriginCaller to
+// the creator of the package, not the approver), so no realm can call it.
+// Every check after init uses cur.Previous().
 func init() {
 	admin = unsafe.OriginCaller()
 }
@@ -125,6 +142,7 @@ func init() {
 // Edit creates the page slug or appends a new revision to it, and returns
 // the new revision number (1-based).
 func Edit(cur realm, slug, body, summary string) int {
+	assertLive()
 	caller := cur.Previous().Address()
 
 	slug = strings.TrimSpace(slug)
@@ -146,7 +164,7 @@ func Edit(cur realm, slug, body, summary string) int {
 
 	p := getPage(slug)
 	if p == nil {
-		checkRate(caller)
+		assertCanCreate(slug, caller)
 		p = &PageData{Slug: slug, Creator: caller}
 		pages.Set(slug, p)
 	} else {
@@ -154,7 +172,6 @@ func Edit(cur realm, slug, body, summary string) int {
 		if p.Current().Body == body {
 			panic("no changes")
 		}
-		checkRate(caller)
 	}
 
 	rev := appendRev(p, caller, body, summary, 0)
@@ -165,6 +182,7 @@ func Edit(cur realm, slug, body, summary string) int {
 // Revert appends a new revision whose body equals revision rev, and returns
 // the new revision number. History is never deleted.
 func Revert(cur realm, slug string, rev int) int {
+	assertLive()
 	caller := cur.Previous().Address()
 
 	p := mustPage(slug)
@@ -179,7 +197,6 @@ func Revert(cur realm, slug string, rev int) int {
 	if target.Body == p.Current().Body {
 		panic("no changes")
 	}
-	checkRate(caller)
 
 	n := appendRev(p, caller, target.Body, "Revert to r"+strconv.Itoa(rev), rev)
 	chain.Emit(EventPageReverted, "slug", slug, "rev", strconv.Itoa(n), "to", strconv.Itoa(rev), "author", caller.String())
@@ -191,6 +208,7 @@ func Revert(cur realm, slug string, rev int) int {
 // page links back to the original and can be compared with it. Locked pages
 // can be forked: that is how to propose changes to them.
 func Fork(cur realm, slug, newSlug string) int {
+	assertLive()
 	caller := cur.Previous().Address()
 
 	src := mustPage(slug)
@@ -199,7 +217,7 @@ func Fork(cur realm, slug, newSlug string) int {
 	if getPage(newSlug) != nil {
 		panic("page " + strconv.Quote(newSlug) + " already exists")
 	}
-	checkRate(caller)
+	assertCanCreate(newSlug, caller)
 
 	srcRev := len(src.Revs)
 	p := &PageData{Slug: newSlug, Creator: caller, ForkOf: slug, ForkRev: srcRev}
@@ -235,15 +253,69 @@ func Lock(cur realm, slug string, locked bool) {
 	chain.Emit(EventPageLocked, "slug", slug, "locked", strconv.FormatBool(locked), "by", caller.String())
 }
 
-// SetAdmin hands the admin role to another address.
-func SetAdmin(cur realm, newAdmin address) {
-	if cur.Previous().Address() != admin {
-		panic("only the admin can do this")
+// Unlist takes a page off the home page lists and the _llms index, or puts
+// it back. The page keeps its address, text and history. Admin only: lists
+// are sorted by name, so this is the answer to spam named to sort first.
+func Unlist(cur realm, slug string, hidden bool) {
+	assertAdmin(cur.Previous().Address())
+	p := mustPage(slug)
+	if p.Hidden == hidden {
+		panic("page " + strconv.Quote(slug) + " is already " + listWord(hidden))
 	}
+	p.Hidden = hidden
+	if hidden {
+		unindexPage(slug)
+	} else {
+		indexPage(slug)
+	}
+	chain.Emit(EventPageUnlisted, "slug", slug, "unlisted", strconv.FormatBool(hidden))
+}
+
+// SetAdmin offers the admin role to another address. Nothing changes until
+// that address calls AcceptAdmin, so a mistyped address cannot lose the
+// role. Offer it to the current admin to withdraw an offer.
+func SetAdmin(cur realm, newAdmin address) {
+	assertAdmin(cur.Previous().Address())
 	if !newAdmin.IsValid() {
 		panic("invalid address")
 	}
-	admin = newAdmin
+	offeredAdmin = newAdmin
+	if newAdmin == admin {
+		offeredAdmin = ""
+	}
+	chain.Emit(EventAdminOffered, "to", newAdmin.String(), "by", admin.String())
+}
+
+// AcceptAdmin makes the caller the admin, if SetAdmin offered it the role.
+// Revisions the previous admin wrote or checked stay stable.
+func AcceptAdmin(cur realm) {
+	caller := cur.Previous().Address()
+	if offeredAdmin == "" || caller != offeredAdmin {
+		panic("the admin role was not offered to you")
+	}
+	chain.Emit(EventAdminChanged, "from", admin.String(), "to", caller.String())
+	admin = caller
+	offeredAdmin = ""
+}
+
+// Retire marks the wiki as replaced by the realm successor, for example
+// "gno.land/r/alice/lorekeeper2": every page shows where it moved, and
+// edits, reverts, forks, claims and reviews are refused from then on.
+// Reading keeps working, so the new realm, or anyone, can copy every page
+// and its history with Slugs, RevisionCount, SourceAt and RevisionInfo.
+// Deployed code cannot be changed; this is how a fixed version takes over.
+// Retire("") reopens the wiki. Admin only.
+func Retire(cur realm, successor string) {
+	assertAdmin(cur.Previous().Address())
+	successor = strings.TrimSpace(successor)
+	if successor != "" && (!strings.HasPrefix(successor, "gno.land/r/") || PkgSlug(successor) == "") {
+		panic("successor must be a realm path like gno.land/r/<namespace>/<name>")
+	}
+	if successor == pkgPath {
+		panic("successor is this realm")
+	}
+	retired = successor
+	chain.Emit(EventWikiRetired, "successor", successor)
 }
 
 // ---------------------------------------------------------------------------
@@ -251,10 +323,14 @@ func SetAdmin(cur realm, newAdmin address) {
 
 // Page returns the current Markdown body of slug, or "" if it does not exist.
 //
-// The text is ready to return from your own Render: gnoweb form tags in it
-// are neutralized, because anyone can write page text and a form in an
-// embedded page would call your realm's functions, and [[wiki links]] are
-// turned into links to the wiki. Use Source for the exact text.
+// The text is ready to return from your own Render. Anyone can write page
+// text, so it is passed through the chain's sanitizer for user Markdown
+// (p/nt/markdown/sanitize, BlockRich): forms, buttons and gno-* containers
+// are escaped, because a form in an embedded page would call your realm's
+// functions, and an open code fence or HTML block is closed, so the page
+// cannot swallow what you print after it. [[wiki links]] are turned into
+// links to the wiki. Use Source for the exact text, and StablePage for the
+// revision the admin or the page's maintainer vouched for.
 func Page(slug string) string {
 	return renderBody(Source(slug))
 }
@@ -284,8 +360,62 @@ func PageAt(slug string, rev int) string {
 // next heading of the same or a higher level. Returns "" if not found.
 // The text is sanitized like Page.
 func Section(slug, heading string) string {
-	return renderBody(extractSection(Source(slug), heading))
+	return renderBody(extractSection(Source(slug), heading, 0))
 }
+
+// SourceAt returns the exact body of revision rev of slug, or "". Like
+// Source, it is untrusted user text.
+func SourceAt(slug string, rev int) string {
+	p := getPage(slug)
+	if p == nil || rev < 1 || rev > len(p.Revs) {
+		return ""
+	}
+	return p.Revs[rev-1].Body
+}
+
+// StablePage returns the stable revision of slug (see StableRev), sanitized
+// like Page, or "" if the page has none. A realm that shows wiki text to its
+// own users should embed this, not Page: Page is the newest revision, which
+// anyone may have written a block ago.
+func StablePage(slug string) string {
+	return PageAt(slug, StableRev(slug))
+}
+
+// StableSection is Section for the stable revision of slug.
+func StableSection(slug, heading string) string {
+	return renderBody(extractSection(SourceAt(slug, StableRev(slug)), heading, 0))
+}
+
+// Slugs returns up to limit page names in sorted order, starting at offset.
+// Every page is included, unlisted ones too: with RevisionCount, SourceAt
+// and RevisionInfo it reads the whole wiki out of the realm.
+func Slugs(offset, limit int) []string {
+	if offset < 0 || limit <= 0 {
+		return nil
+	}
+	if limit > maxSlugs {
+		limit = maxSlugs
+	}
+	var out []string
+	pages.IterateByOffset(offset, limit, func(slug string, _ any) bool {
+		out = append(out, slug)
+		return false
+	})
+	return out
+}
+
+// maxSlugs caps one Slugs call.
+const maxSlugs = 500
+
+// IsUnlisted reports whether the admin took slug off the lists.
+func IsUnlisted(slug string) bool {
+	p := getPage(slug)
+	return p != nil && p.Hidden
+}
+
+// Successor returns the realm that replaced this wiki, or "" while it is
+// live.
+func Successor() string { return retired }
 
 // Title returns the first "# " heading of slug, or the slug itself.
 func Title(slug string) string {
@@ -363,6 +493,9 @@ func Forks(slug string, max int) []string {
 // Admin returns the admin address.
 func Admin() address { return admin }
 
+// OfferedAdmin returns the address the admin role is offered to, or "".
+func OfferedAdmin() address { return offeredAdmin }
+
 // ---------------------------------------------------------------------------
 // Internals
 
@@ -372,18 +505,14 @@ func appendRev(p *PageData, author address, body, summary string, revertOf int) 
 	if len(p.Revs) > 0 {
 		prev = p.Current().Body
 		// Reviews belong to a revision: the new one starts unflagged.
-		flagged.Remove(p.Slug)
+		setFlagged(p.Slug, false)
 	} else {
 		indexPage(p.Slug)
 	}
 	// A first revision is shown as "created", so it needs no stats.
 	added, removed := 0, 0
 	if prev != "" {
-		var err error
-		added, removed, err = linediff.ChangeStats(prev, body, statsMaxLines)
-		if err != nil {
-			added, removed = -1, -1
-		}
+		added, removed = changeStats(prev, body)
 	}
 	p.Revs = append(p.Revs, &Revision{
 		Author:   author,
@@ -393,10 +522,11 @@ func appendRev(p *PageData, author address, body, summary string, revertOf int) 
 		RevertOf: revertOf,
 		Added:    added,
 		Removed:  removed,
+		Trusted:  trustedReviewer(p, author),
 	})
 	n := len(p.Revs)
 	totalEds++
-	updateLinks(p, body)
+	updateLinks(p.Slug, prev, body)
 	p.Title = titleOf(p.Slug, body)
 	p.Excerpt = excerpt(body, excerptSize)
 	p.Editor = author
@@ -407,6 +537,73 @@ func appendRev(p *PageData, author address, body, summary string, revertOf int) 
 		recent = recent[len(recent)-recentSize:]
 	}
 	return n
+}
+
+// changeStats returns how many lines body adds to prev and removes from it,
+// or -1 and -1 when the changed region is longer than statsMaxLines.
+//
+// It does what linediff.ChangeStats does, and splits the changed lines with
+// one range pass (see scanLines): saving a rewrite of a 14 KB page spent
+// 190M gas on its line counts, and now spends 14M.
+func changeStats(prev, body string) (added, removed int) {
+	// The common prefix, backed off to the start of its last line.
+	p := commonLen(prev, body, false)
+	p = strings.LastIndexByte(prev[:p], '\n') + 1
+	a, b := prev[p:], body[p:]
+	// The common suffix, moved forward to the start of a line.
+	n := commonLen(a, b, true)
+	if n > 0 {
+		if nl := strings.IndexByte(a[len(a)-n:], '\n'); nl < 0 {
+			n = 0
+		} else {
+			n -= nl + 1
+		}
+	}
+	ops, err := linediff.DiffLinesLimit(splitLines(a[:len(a)-n]), splitLines(b[:len(b)-n]), statsMaxLines)
+	if err != nil {
+		return -1, -1
+	}
+	return linediff.Stats(ops)
+}
+
+// commonLen returns the length of the longest common prefix of a and b, or
+// of their longest common suffix. It is a binary search over whole-string
+// comparisons, which the VM runs natively.
+func commonLen(a, b string, suffix bool) int {
+	lo, hi := 0, len(a)
+	if len(b) < hi {
+		hi = len(b)
+	}
+	for lo < hi {
+		mid := (lo + hi + 1) / 2
+		same := a[:mid] == b[:mid]
+		if suffix {
+			same = a[len(a)-mid:] == b[len(b)-mid:]
+		}
+		if same {
+			lo = mid
+		} else {
+			hi = mid - 1
+		}
+	}
+	return lo
+}
+
+// splitLines splits s into lines like linediff.Lines: no line for "", none
+// after a final newline.
+func splitLines(s string) []string {
+	var out []string
+	start := 0
+	for i, c := range s {
+		if c == '\n' {
+			out = append(out, s[start:i])
+			start = i + 1
+		}
+	}
+	if start < len(s) {
+		out = append(out, s[start:])
+	}
+	return out
 }
 
 func getPage(slug string) *PageData {
@@ -445,26 +642,29 @@ func canManage(p *PageData, caller address) bool {
 	return caller == p.Creator
 }
 
-// checkRate limits edits per address. The admin is exempt: it seeds the
-// wiki and can already edit and lock any page.
-func checkRate(caller address) {
+func assertAdmin(caller address) {
+	if caller != admin {
+		panic("only the admin can do this")
+	}
+}
+
+// assertLive refuses writes once the wiki is retired.
+func assertLive() {
+	if retired != "" {
+		panic("this wiki is retired: it moved to " + retired)
+	}
+}
+
+// assertCanCreate keeps the reserved page names for the admin to create.
+func assertCanCreate(slug string, caller address) {
 	if caller == admin {
 		return
 	}
-	h := runtime.ChainHeight()
-	key := caller.String()
-	var a *activity
-	if v := rate.Get(key); v != nil {
-		a = v.(*activity)
+	for _, r := range reserved {
+		if slug == r {
+			panic("page " + strconv.Quote(slug) + " is created by the admin when the wiki is seeded; anyone can edit it after that")
+		}
 	}
-	if a == nil || h-a.windowStart >= RateWindow {
-		rate.Set(key, &activity{windowStart: h, count: 1})
-		return
-	}
-	if a.count >= RateLimit {
-		panic("rate limit: at most " + strconv.Itoa(RateLimit) + " edits per " + strconv.Itoa(RateWindow) + " blocks")
-	}
-	a.count++
 }
 
 // assertSlug allows lowercase letters, digits and single dashes, starting
@@ -498,6 +698,13 @@ func isPlainSlug(slug string) bool {
 	return true
 }
 
+func listWord(hidden bool) string {
+	if hidden {
+		return "unlisted"
+	}
+	return "listed"
+}
+
 func lockWord(locked bool) string {
 	if locked {
 		return "locked"
@@ -506,10 +713,19 @@ func lockWord(locked bool) string {
 }
 
 func normalizeBody(body string) string {
-	// Browsers submit textareas with \r\n. Look for a \r first: scanning is
-	// paid per byte, and most bodies have none.
-	if strings.IndexByte(body, '\r') >= 0 {
+	// Browsers submit textareas with \r\n. Look for a \r first, the cheap
+	// way (see scanLines): most bodies have none.
+	if hasRune(body, '\r') {
 		body = strings.ReplaceAll(body, "\r\n", "\n")
 	}
 	return strings.TrimRight(body, " \t\n")
+}
+
+func hasRune(s string, r rune) bool {
+	for _, c := range s {
+		if c == r {
+			return true
+		}
+	}
+	return false
 }

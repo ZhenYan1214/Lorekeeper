@@ -21,7 +21,7 @@ How to test an interrealm v2 realm with `gno test`: where tests go, how to call 
 
 ## Two kinds of test files
 
-- **In-package** (`package counter` in `counter_test.gno`): can read unexported names. Calls into your own functions do not cross a realm boundary, so use it for pure helpers.
+- **In-package** (`package counter` in `counter_test.gno`): can read unexported names. A plain call such as `F(cur)` does not cross a realm boundary (`F(cross(cur))` after `testing.SetRealm` does), so use it mostly for pure helpers.
 - **External** (`package counter_test`, e.g. in `counter_x_test.gno`): imports your realm by path and calls `counter.Increment(cross(cur), 1)`. Each call crosses for real, as a transaction would. Test access control here.
 
 **`testing.SetRealm` must be called directly in the test function.** It changes the realm of the frame that calls it, so inside a helper it has no effect on your next call.

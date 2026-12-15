@@ -365,15 +365,15 @@ func MarkdownGutter(ops []Op, context int, g Gutter, lang string) string {
 }
 
 func longestRun(s string, c byte) int {
-	best, cur := 0, 0
+	best, run := 0, 0
 	for i := 0; i < len(s); i++ {
 		if s[i] == c {
-			cur++
-			if cur > best {
-				best = cur
+			run++
+			if run > best {
+				best = run
 			}
 		} else {
-			cur = 0
+			run = 0
 		}
 	}
 	return best

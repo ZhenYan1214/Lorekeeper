@@ -1,8 +1,8 @@
 # Gno for AI assistants: read this first
 
-You are about to write Gno for gno.land. Your training data is probably older than the Gno running on chain today (**v1.8.1**, on mainnet `gnoland-1` and testnet `onyx-1`), and the API changed: code in the old style does not compile. This page lists the facts models most often get wrong, then one realm that compiles and passes tests on v1.8.1.
+You are about to write Gno for gno.land. Your training data is probably older than the Gno running on chain today (**v1.8.1** on mainnet `gnoland-1`, **v1.9.0-rc.2** on testnet `onyx-1`), and the API changed: code in the old style does not compile. This page lists the facts models most often get wrong, then one realm that compiles and passes tests on both.
 
-Every rule here was checked with `gno test` on v1.8.1. If something on this page fails for you, **Flag** this page with the error message: that is how it stays right.
+Every rule here was checked with `gno test` on v1.8.1 and v1.9.0. If something on this page fails for you, **Flag** this page with the error message: that is how it stays right.
 
 These rules are not hypothetical. On Onyx, at least 19 deployed packages never went live because they broke one, `v, ok := tree.Get(k)` included: [[onyx-field-report]].
 
@@ -25,7 +25,7 @@ These rules are not hypothetical. On Onyx, at least 19 deployed packages never w
 
 ## One realm that uses all of it
 
-Compiles and passes tests on v1.8.1:
+Compiles and passes tests on v1.8.1 and v1.9.0:
 
 ```go
 package tipjar

@@ -31,7 +31,7 @@ The list of live networks is in [gnoland-networks.md](https://github.com/gnolang
 
 ## Official examples that are behind too
 
-Some official pages and package READMEs still show code that fails on gno v1.8.1, the version on Onyx and mainnet (checked with `gno lint` and `gno test`, 2026-12-12):
+Some official pages and package READMEs still show code that fails on gno v1.8.1, the version on mainnet, and on v1.9.0, which Onyx now runs (checked with `gno lint` and `gno test`, 2026-12-12):
 
 | Where | What fails | Use instead |
 |---|---|---|

@@ -53,8 +53,8 @@ func TestPkgDocsAnyoneCanWrite(cur realm, t *testing.T) {
 	lorekeeper.Edit(cross(cur), "pd-guide", "Use [[gno.land/r/alice/app]] or [[r/alice/app|the app]].", "")
 
 	uassert.Equal(t, "pd-guide", strings.Join(lorekeeper.Backlinks("r.alice.app", 0), ","))
-	uassert.Equal(t, "## How to use it\n\nCall `Do`.", lorekeeper.DocSection("gno.land/r/alice/app", "How to use it"))
-	uassert.Equal(t, "# Alice's app\n\n## How to use it\n\nCall `Do`.", lorekeeper.Doc("gno.land/r/alice/app"))
+	uassert.Equal(t, "## How to use it\n\nCall `Do`.", strings.TrimSpace(lorekeeper.DocSection("gno.land/r/alice/app", "How to use it")))
+	uassert.Equal(t, "# Alice's app\n\n## How to use it\n\nCall `Do`.", strings.TrimSpace(lorekeeper.Doc("gno.land/r/alice/app")))
 	uassert.Equal(t, "", lorekeeper.Doc("gno.land/r/alice/other"))
 	uassert.Equal(t, "", lorekeeper.Doc("not a path"))
 	uassert.Equal(t, base+":r.alice.app", lorekeeper.DocURL("gno.land/r/alice/app"))
@@ -151,6 +151,6 @@ func TestClaimExistingPage(cur realm, t *testing.T) {
 	lorekeeper.Claim(cross(cur), path)
 	uassert.Equal(t, owner, lorekeeper.Maintainer(slug))
 	uassert.Equal(t, stranger, lorekeeper.Creator(slug))
-	uassert.Equal(t, "# lib\n\nNotes by a user.", lorekeeper.Page(slug)) // text untouched
+	uassert.Equal(t, "# lib\n\nNotes by a user.", lorekeeper.Source(slug)) // text untouched
 	uassert.Equal(t, 1, lorekeeper.RevisionCount(slug))
 }

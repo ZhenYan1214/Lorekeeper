@@ -44,10 +44,11 @@ deploy() { # pkgpath dir
   else
     echo "=== Deploying $1"
     # Onyx's minimum gas price is 1ugnot per 1000 gas; 1 GNOT covers 1B gas
-    # with room to spare. The storage deposit is charged on top.
+    # with room to spare. The wiki takes about 240M gas on a gno 1.9 chain.
+    # The storage deposit is charged on top (about 14.5 GNOT for the wiki).
     gnokey maketx addpkg \
       -pkgpath "$1" -pkgdir "$2" \
-      -gas-fee 1000000ugnot -gas-wanted 300000000 \
+      -gas-fee 1000000ugnot -gas-wanted 400000000 \
       -broadcast -chainid "$CHAIN" -remote "$REMOTE" \
       "$KEY"
   fi

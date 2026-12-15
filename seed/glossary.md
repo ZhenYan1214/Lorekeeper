@@ -20,6 +20,8 @@ Short definitions of the words you meet in your first week of Gno, for gno v1.8.
 
 **Previous realm** — `cur.Previous()`: whoever called the current crossing function, a user or another realm. Its `.Address()` is the right value for permission checks.
 
+**Session key** — A second key allowed to sign as your account, only for the realms you list, up to a spend limit, until it expires: `gnokey maketx session create`. The realm sees your address as the caller. See [[session-keys]].
+
 **Origin caller** — `unsafe.OriginCaller()`: the account that signed the transaction, however many realms the call went through. Do not use it for permission checks; a realm the user called can call you on their behalf. See [[realm-security]].
 
 **avl** — `gno.land/p/nt/avl/v0`, a sorted key/value tree. Use `avl.Tree` instead of a Go `map` for data that grows, because it only loads and saves the nodes it touches. See [[storing-data]].

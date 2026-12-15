@@ -2,7 +2,7 @@
 
 Gno's API changed. The old `std` package is gone, and realm functions now take a `cur realm` parameter. Most tutorials, and most AI-generated Gno code, still use the old style and fail to compile. This page maps old code to new code.
 
-Checked against **gno v1.8.1**, the version `onyx-1` runs. Found something outdated? Click **Edit**: that is what this wiki is for.
+Checked against **gno v1.8.1**, the version on mainnet; the examples also pass on **v1.9.0** (`onyx-1` runs v1.9.0-rc.2). Found something outdated? Click **Edit**: that is what this wiki is for.
 
 ## Imports
 
@@ -139,7 +139,7 @@ func TestIncrement(cur realm, t *testing.T) {
 - Put `testing.SetRealm(...)` **directly in the test function**. Inside a helper it changes the helper's frame, and your next call comes from the wrong realm.
 - Use `uassert.AbortsContains` (not `PanicsContains`) when the panic happens across a realm boundary.
 - `testing.SkipHeights(n)` moves the block height forward.
-- `gno test` needs a `gnowork.toml` file (it can be empty) at the root of your workspace.
+- Run from a folder that holds several packages, `gno test ./...` needs a `gnowork.toml` file (it can be empty) in that folder. Inside one package folder, its `gnomod.toml` is enough.
 
 ## Ask your AI to read this
 

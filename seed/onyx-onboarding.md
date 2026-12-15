@@ -10,7 +10,7 @@ From zero to a deployed realm on `onyx-1`, the testnet the Gnome Tavern hackatho
 | RPC | `https://rpc.onyx.testnets.gno.land:443` |
 | Web (gnoweb) | `https://onyx.testnets.gno.land` |
 | Faucet | `https://faucet.gno.land` → **Onyx Faucet** |
-| Node version | v1.8.1-rc.1 |
+| Node version | v1.9.0-rc.2 (mainnet runs v1.8.1) |
 
 ## 1. Create a key
 
@@ -36,7 +36,7 @@ The answer is in `ugnot`: 1 GNOT = 1,000,000 ugnot.
 
 You can only deploy under a namespace you own. Every address owns `gno.land/r/<its g1 address>/...`; a username gives a readable one, `gno.land/r/<name>/...`.
 
-On Onyx a username must look like `nym-` + 5 to 13 lowercase letters + **exactly 3 digits**, for example `nym-alice123`. It may not start with `gno`, `gl`, `atom`, `atone`, `photon` or `cosmos`. Registration is free on Onyx.
+On Onyx a username must look like `nym-` + 5 to 13 lowercase letters + **exactly 3 digits**, for example `nym-alice123`. The letters after `nym-` may not start with `gno`, `gl`, `atom`, `atone`, `photon` or `cosmos`, and names on the registry's reserved list are refused too. Registration is free on Onyx.
 
 ```bash
 gnokey maketx call -pkgpath gno.land/r/sys/namereg/v0 -func Register \

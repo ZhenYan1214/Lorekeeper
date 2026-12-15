@@ -98,13 +98,6 @@ def main():
             data = src.read_bytes().replace(b"\r", b"")
             dst.write_bytes(rewrite(data.decode("utf-8"), ns).encode("utf-8"))
             n += 1
-    # gno after v1.8.1 reserves `cur` for the realm parameter; linediff on Onyx
-    # predates that, so the mainnet copy renames its one local variable.
-    ld = out / "p" / "linediff" / "linediff.gno"
-    text = ld.read_text(encoding="utf-8")
-    i = text.index("func longestRun(")
-    j = text.index("\n}\n", i)
-    ld.write_text(text[:i] + re.sub(r"\bcur\b", "run", text[i:j]) + text[j:], encoding="utf-8")
     if not separate:
         inline_linediff(out, ns)
     (out / "gnowork.toml").write_bytes((ROOT / "gnowork.toml").read_bytes())

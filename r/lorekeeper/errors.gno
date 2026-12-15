@@ -85,8 +85,8 @@ func matchErrors(body, q string) []errorHit {
 		inQuery[w] = true
 	}
 	var hits []errorHit
-	eachLineOutsideCode(body, func(l string) bool {
-		lv, text := headingOf(l)
+	scanLines(body, markHead, func(start, end, _ int) bool {
+		lv, text := headingOf(body[start:end])
 		if lv != 3 {
 			return true
 		}
@@ -131,13 +131,17 @@ func renderErrors(q string) string {
 	if q == "" {
 		return head
 	}
+	// The lookup's own text is written as plain Markdown here. Only what
+	// comes from the page goes through renderBody.
+	errURL := pageURL(errorsPage)
 	var sb strings.Builder
+	sb.WriteString(head)
 	sb.WriteString("**Error:** " + echoInput(q) + "\n\n")
 
 	p := getPage(errorsPage)
 	if p == nil {
-		sb.WriteString("The [[" + errorsPage + "]] page does not exist yet.\n")
-		return head + renderBody(sb.String())
+		sb.WriteString("The [" + errorsPage + "](" + errURL + ") page does not exist yet.\n")
+		return sb.String()
 	}
 	stable := StableRev(errorsPage)
 	latest := len(p.Revs)
@@ -154,15 +158,15 @@ func renderErrors(q string) string {
 
 	if len(hits) == 0 {
 		sb.WriteString("No known fix matches this error yet.\n\n")
-		sb.WriteString("- Read [[" + errorsPage + "]] and [[ai-context]]: the cause may be listed under other words.\n")
-		sb.WriteString("- Once you have fixed it, [add it](" + pageURL(errorsPage) + "/edit) as a `### ` heading holding the exact error text, with the fix under it. ")
+		sb.WriteString("- Read [" + errorsPage + "](" + errURL + ") and [" + aiStart + "](" + pageURL(aiStart) + "): the cause may be listed under other words.\n")
+		sb.WriteString("- Once you have fixed it, [add it](" + errURL + "/edit) as a `### ` heading holding the exact error text, with the fix under it. ")
 		sb.WriteString("The next builder who pastes this error gets your answer.\n")
-		return head + renderBody(sb.String())
+		return sb.String()
 	}
 
-	src := "[r" + strconv.Itoa(rev) + "](" + pageURL(errorsPage) + "/rev/" + strconv.Itoa(rev) + ") of [[" + errorsPage + "]]"
+	src := "[r" + strconv.Itoa(rev) + "](" + errURL + "/rev/" + strconv.Itoa(rev) + ") of [" + errorsPage + "](" + errURL + ")"
 	if reviewed {
-		sb.WriteString("From " + src + ", the stable revision: written or checked by the admin, with no flags.\n\n")
+		sb.WriteString("From " + src + ", the stable revision: written or checked by the admin.\n\n")
 	} else {
 		sb.WriteString("> [!WARNING]\n> From " + src + ", which nobody trusted has reviewed yet. Anyone can edit it: read the fix before you apply it.\n\n")
 	}
@@ -170,11 +174,11 @@ func renderErrors(q string) string {
 		if i > 0 {
 			sb.WriteString("\n---\n\n")
 		}
-		section := extractSection(body, h.heading)
+		section := extractSection(body, h.heading, 3)
 		// Show the heading as level 2 under the lookup's title.
 		section = strings.TrimPrefix(section, "#")
-		sb.WriteString(section + "\n")
+		sb.WriteString(renderBody(section) + "\n")
 	}
-	sb.WriteString("\nWrong fix? [Flag](" + pageURL(errorsPage) + ") the page with what happened. Fixed it another way? Add your fix there.\n")
-	return head + renderBody(sb.String())
+	sb.WriteString("\nWrong fix? [Flag](" + errURL + ") the page with what happened. Fixed it another way? Add your fix there.\n")
+	return sb.String()
 }

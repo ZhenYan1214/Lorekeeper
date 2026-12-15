@@ -58,6 +58,15 @@ def qeval_string(expr, remote):
     return ast.literal_eval(m.group(1))
 
 
+def renamed_cur(text):
+    """linediff.gno as stored on Onyx, with longestRun's `cur` renamed to `run`."""
+    i = text.find("func longestRun(")
+    j = text.find("\n}\n", i)
+    if i < 0 or j < 0:
+        return text
+    return text[:i] + re.sub(r"\bcur\b", "run", text[i:j]) + text[j:]
+
+
 def main():
     global NS, PACKAGES, WIKI, ROOT
     target = sys.argv[1] if len(sys.argv) > 1 else "onyx"
@@ -86,16 +95,25 @@ def main():
         for n in names:
             onchain = query("vm/qfile", f"{pkg}/{n}", remote)
             if n == "gnomod.toml":
-                # The chain appends "[addpkg] creator = ..." to the file.
-                m = re.search(r'\n*\[addpkg\]\s*\n\s*creator\s*=\s*"([^"]*)"\s*$', onchain)
+                # The chain appends an "[addpkg]" table to the file: the
+                # creator and, from gno 1.9, the height and the deposit cap.
+                m = re.search(r'\n*\[addpkg\]\s*\n(?:\s*\w+\s*=.*\n?)*\s*$', onchain)
                 if m:
-                    print(f"    {pkg}: deployed by {m.group(1)}")
+                    who = re.search(r'creator\s*=\s*"([^"]*)"', m.group(0))
+                    print(f"    {pkg}: deployed by {who.group(1) if who else '?'}")
                     onchain = onchain[:m.start()]
             f = ROOT / local / n
             if not f.exists():
                 print(f"FAIL {pkg}/{n}: on chain, not in the repository")
                 bad += 1
             elif f.read_text(encoding="utf-8").rstrip("\n") != onchain.rstrip("\n"):
+                if n == "linediff.gno" and renamed_cur(onchain).rstrip("\n") == f.read_text(encoding="utf-8").rstrip("\n"):
+                    # Deployed under gno v1.8.1 with a local variable named `cur`.
+                    # v1.9.0 refuses that name in new deploys, so the repository
+                    # calls it `run`; a deployed package cannot be changed.
+                    print(f"    {pkg}/{n}: identical except one local variable (`cur` on chain, `run` here; see README)")
+                    ok += 1
+                    continue
                 print(f"FAIL {pkg}/{n}: differs from {local}/{n}")
                 bad += 1
             else:
