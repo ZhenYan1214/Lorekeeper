@@ -6,7 +6,7 @@
 
 Gnome Tavern's four criteria, each with where to see it. Every number below can be re-run from this repository.
 
-**The four numbers:** on the Onyx testnet, **210 deployed packages never went live**, 41 of them because they do not compile · the error lookup returns a matching fix for **all 2,071** platform failures recorded on Onyx · with Lorekeeper, AI models passed **10 of 10** hidden tests where they passed **0 of 10** alone · **78 tests**, plus 10 hidden experiment tests and 28 page examples compiled in CI.
+**The four numbers:** on the Onyx testnet, **240 deployed packages never went live**, 47 of them because they do not compile · the error lookup returns a matching fix for **all 2,071** platform failures recorded on Onyx · with Lorekeeper, AI models passed **10 of 10** hidden tests where they passed **0 of 10** alone · **78 tests**, plus 10 hidden experiment tests and 28 page examples compiled in CI.
 
 ## 1. Technical quality
 

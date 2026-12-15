@@ -4,7 +4,7 @@ You are about to write Gno for gno.land. Your training data is probably older th
 
 Every rule here was checked with `gno test` on v1.8.1 and v1.9.0. If something on this page fails for you, **Flag** this page with the error message: that is how it stays right.
 
-These rules are not hypothetical. On Onyx, at least 19 deployed packages never went live because they broke one, `v, ok := tree.Get(k)` included: [[onyx-field-report]].
+These rules are not hypothetical. On Onyx, at least 23 deployed packages never went live because they broke one, `v, ok := tree.Get(k)` included: [[onyx-field-report]].
 
 ## The rules
 
